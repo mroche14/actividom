@@ -34,7 +34,8 @@ type DbDeTest = Awaited<ReturnType<typeof creerDbDeTest>>;
  *     (proche inclus, loin exclu) ; un `km` large les renvoie toutes ;
  *   - POST invalide (zod) => 400 ; POST sans session => 401 (`requireJoueur`).
  *
- * On ne teste PAS l'inscription idempotente `POST /:id/inscription` (→ P2.3).
+ * L'inscription idempotente `POST /:id/inscription` est couverte plus bas dans
+ * son propre `describe` (P2.3) : double POST sans doublon + jauge non bloquante.
  */
 
 /** Auth stub minimale : seule `api.getSession` est utilisée par `requireJoueur`. */
@@ -166,6 +167,101 @@ describe("routes séances", () => {
     const terrainId = await semer(db, TERRAIN_PROCHE);
     const app = appAvec(db, authStub(null));
     const res = await app.request("/api/seances", postJson({ terrainId, debut: futur() }));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Non authentifié" });
+  });
+});
+
+/**
+ * Inscription idempotente (P2.3) : `POST /api/seances/:id/inscription`.
+ *
+ * POURQUOI (pour la prochaine itération, sans mon contexte) :
+ * Comme P2.1/P2.2, la logique du handler préexistait (`seances.ts` l.64-84) — P2.3
+ * = COUVERTURE du « Fait quand » : « double inscription ne crée pas de doublon ».
+ * Le handler garantit l'idempotence de DEUX façons complémentaires : (1) il cherche
+ * d'abord une `inscription (séance, joueur)` et, si elle existe, renvoie 200
+ * `{ok:true, deja:true}` sans réinsérer ; (2) la table porte `unique(seanceId,
+ * joueurId)` (garde-fou en base). On prouve l'idempotence aux DEUX niveaux : HTTP
+ * (201 puis 200 `deja:true`) ET base (exactement 1 ligne après 2 POST).
+ *
+ * On insère la `seance` DIRECTEMENT via le drizzle de test (et NON via
+ * `POST /api/seances`) : ainsi AUCUNE inscription d'office n'existe au départ, donc
+ * les assertions de comptage sont NON ambiguës (1 ligne = celle qu'on a créée).
+ *
+ * « Jauge jamais bloquante » : `seance.joueurIdeal` est INDICATIF. On le fixe
+ * volontairement à 1 puis on inscrit un 2ᵉ joueur : la séance est « pleine » au
+ * sens de la jauge, mais l'inscription réussit quand même (201) — aucune capacité
+ * n'est opposée. Le handler ne lit même jamais `joueurIdeal`.
+ */
+describe("POST /:id/inscription (idempotent, jauge non bloquante)", () => {
+  const SEANCE_ID = "s_insc";
+  const J_1 = "j_1";
+  const J_2 = "j_2";
+
+  const inscrire = (app: ReturnType<typeof appAvec>) =>
+    app.request(`/api/seances/${SEANCE_ID}/inscription`, { method: "POST" });
+
+  /**
+   * Seede 2 joueurs (j_1, j_2) + un terrain + une séance future SANS aucune
+   * inscription. `joueurIdeal:1` rend la jauge « pleine » dès le 1ᵉʳ inscrit, pour
+   * démontrer qu'elle ne bloque jamais le suivant. Organisateur = J_ORG (FK), non
+   * inscrit (insertion directe ≠ endpoint POST), donc le compteur reste limpide.
+   */
+  async function semerSeance(db: DbDeTest) {
+    const terrainId = await semer(db, TERRAIN_PROCHE); // seede J_ORG + terrain t_1
+    await db.insert(joueur).values([
+      { id: J_1, pseudo: "Joueur 1" },
+      { id: J_2, pseudo: "Joueur 2" },
+    ]);
+    await db.insert(seance).values({
+      id: SEANCE_ID,
+      terrainId,
+      organisateurJoueurId: J_ORG,
+      debut: Date.now() + 7 * JOUR_MS,
+      joueurIdeal: 1, // jauge volontairement « pleine » dès 1 inscrit
+    });
+  }
+
+  it("double inscription du même joueur => 201 puis 200 {deja:true}, et 1 SEULE ligne en base", async () => {
+    const db = await creerDbDeTest();
+    await semerSeance(db);
+    const app = appAvec(db, authStub({ user: { id: J_1 } }));
+
+    const r1 = await inscrire(app);
+    expect(r1.status).toBe(201);
+    expect(await r1.json()).toEqual({ ok: true });
+
+    const r2 = await inscrire(app); // 2ᵉ POST identique
+    expect(r2.status).toBe(200);
+    expect(await r2.json()).toEqual({ ok: true, deja: true });
+
+    // Cœur du « Fait quand » : aucun doublon malgré 2 POST.
+    const lignes = await db
+      .select()
+      .from(inscription)
+      .where(and(eq(inscription.seanceId, SEANCE_ID), eq(inscription.joueurId, J_1)));
+    expect(lignes).toHaveLength(1);
+  });
+
+  it("jauge non bloquante : un 2ᵉ joueur s'inscrit (201) => 2 inscriptions distinctes", async () => {
+    const db = await creerDbDeTest();
+    await semerSeance(db); // joueurIdeal=1 : la séance est « pleine » dès j_1
+    await inscrire(appAvec(db, authStub({ user: { id: J_1 } }))); // 1er inscrit
+
+    // j_2 s'inscrit malgré la jauge atteinte : jamais refusé.
+    const res = await inscrire(appAvec(db, authStub({ user: { id: J_2 } })));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+
+    const total = await db.select().from(inscription).where(eq(inscription.seanceId, SEANCE_ID));
+    expect(total).toHaveLength(2);
+    expect(total.map((l) => l.joueurId).sort()).toEqual([J_1, J_2]);
+  });
+
+  it("POST sans session => 401 (requireJoueur)", async () => {
+    const db = await creerDbDeTest();
+    await semerSeance(db);
+    const res = await inscrire(appAvec(db, authStub(null)));
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "Non authentifié" });
   });
