@@ -1,0 +1,36 @@
+name: CI
+
+# Intégration continue : on vérifie les types et on lance les tests à chaque push
+# (et sur les pull requests visant la branche par défaut). Aucun secret requis.
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    name: Typecheck + tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      # pnpm doit être installé AVANT setup-node pour que le cache 'pnpm' fonctionne.
+      # La version se déduit du champ "packageManager" du package.json (pnpm@11.3.0).
+      - name: Installer pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Installer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Installer les dépendances
+        run: pnpm install --frozen-lockfile
+
+      - name: Vérifier les types
+        run: pnpm -r typecheck
+
+      - name: Lancer les tests
+        run: pnpm -r test
