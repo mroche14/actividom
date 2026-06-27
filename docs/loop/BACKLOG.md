@@ -46,7 +46,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P5 — Carte & tuiles (gratuit à vie)
 
-- [ ] **P5.1** Pipeline tuiles **Protomaps** Guadeloupe → `.pmtiles` sur **R2**, servi par le Worker. _Fait quand :_ une route Worker sert les tuiles depuis R2. (Dépend de l'accès R2.)
+- [x] **P5.1** Pipeline tuiles **Protomaps** Guadeloupe → `.pmtiles` sur **R2**, servi par le Worker. _Fait quand :_ une route Worker sert les tuiles depuis R2. (Dépend de l'accès R2.)
 - [ ] **P5.2** `MapView` bascule sur le style Protomaps/R2 (au lieu des tuiles de démo). _Fait quand :_ la carte rend la Guadeloupe depuis R2.
 - [ ] **P5.3** Marqueurs de séances sur la carte + modèle glTF léger (ballon) sur les séances actives. _Fait quand :_ les séances à venir apparaissent géolocalisées ; perf OK.
 
@@ -92,3 +92,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P4 — addenda (à arbitrer)
 
 - [ ] **P4.6** Vérifier l'envoi Web Push réel de bout en bout (VAPID + chiffrement RFC8291) en conditions réelles (navigateur abonné) lors de P7.2/P9.4 ; `envoyerWebPush` est implémenté mais non testé end-to-end (le test P4.4 mocke le sender). **État actuel = OSSATURE** (`apps/api/src/lib/notifications.ts`) : (1) la signature VAPID (JWT ES256) exige la clé privée `env.VAPID_PRIVATE_KEY`, que la signature `PushSender (sub, payload)` ne transporte pas → le câblage prod devra passer par une factory `creerWebPushSender(env)` au lieu d'injecter `envoyerWebPush` directement ; (2) le chiffrement du payload (RFC 8291, `aes128gcm`) n'est pas implémenté → en l'état on émet un « tickle » sans corps. Workers-compatible (fetch/Web Crypto, aucun import Node `web-push`).
+
+## P5 — addenda (à arbitrer)
+
+- [blocked] **P5.5** Générer + uploader le vrai `.pmtiles` Guadeloupe sur R2 (pipeline `scripts/tiles/README.md`). _Bloqué :_ nécessite `CLOUDFLARE_API_TOKEN` (absent) + CLI `pmtiles`. La route `/tiles/:key` est prête ; il manque l'objet dans R2. Voir Q2.

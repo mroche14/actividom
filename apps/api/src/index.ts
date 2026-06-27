@@ -9,6 +9,7 @@ import { notes } from "./routes/notes.js";
 import { joueurs } from "./routes/joueurs.js";
 import { alertes } from "./routes/alertes.js";
 import { push } from "./routes/push.js";
+import { tiles } from "./routes/tiles.js";
 import type { Env, Variables } from "./types.js";
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -45,5 +46,8 @@ app.route("/api/notes", notes);
 app.route("/api/joueurs", joueurs);
 app.route("/api/alertes", alertes);
 app.route("/api/push", push);
+// Service des tuiles carto depuis R2 (PUBLIC, support Range). Pas de préfixe /api :
+// c'est une URL d'asset lue par MapLibre/pmtiles, pas un endpoint de l'API métier.
+app.route("/tiles", tiles);
 
 export default app;
