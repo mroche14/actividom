@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Hono } from "hono";
+import { and, eq } from "drizzle-orm";
+import { to99 } from "@swe/shared";
 import { notes } from "./notes.js";
 import { creerDbDeTest } from "../test/db.js";
 import { joueur, terrain, seance, inscription, carte, note } from "../db/schema.js";
@@ -180,5 +182,201 @@ describe("GET /api/notes/a-noter/:seanceId (à noter : exclut soi/calibrés/déj
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([]);
+  });
+});
+
+/**
+ * Test d'intégration de `POST /api/notes` (P3.2) : « refuse l'auto-note et les
+ * non-présents, upsert, recalcule la carte ».
+ *
+ * POURQUOI (pour la prochaine itération, sans mon contexte) :
+ * La logique de route PRÉEXISTAIT (`notes.ts` l.59-90, `db` injectable depuis
+ * P3.1) — P3.2 = COUVERTURE des règles + de l'effet du `recomputeCarte` au seuil
+ * de calibration. On réutilise le harnais de ce fichier (`appAvec` + `authStub` +
+ * `creerDbDeTest`), mais en POST : `posterAvec(db, raterId, corps)` rejoue la
+ * requête sous l'identité d'un rater donné (le handler lit `moi = c.var.joueurId`).
+ * C'est ce qui permet de simuler PLUSIEURS noteurs distincts sur la même base :
+ * un app/auth stub différent par rater, même `db` partagé.
+ *
+ * INVARIANTS éprouvés ici (le « Fait quand ») :
+ *   - une note ne s'auto-adresse pas (400) et exige la présence rater+cible (403) ;
+ *   - re-noter = UPSERT : 1 seule ligne `note` par (séance, rater, cible), valeurs
+ *     remplacées (prouvé par comptage en base + lecture de la valeur d'axe) ;
+ *   - le statut de calibration suit le nombre de raters DISTINCTS (pas de notes) :
+ *     bascule `en_calibration` → `calibree` exactement à CALIBRATION_THRESHOLD (3).
+ */
+
+const SEANCE_POST = "s_post";
+
+/** Corps `createNoteSchema` valide : 5 axes imbriqués + fairPlay, tous à `v` (1..5). */
+function corpsNote(seanceId: string, cibleJoueurId: string, v: number) {
+  return {
+    seanceId,
+    cibleJoueurId,
+    axes: { vitesse: v, technique: v, passe: v, defense: v, physique: v },
+    fairPlay: v,
+  };
+}
+
+/** POST une note sous l'identité de `raterId` (auth stub dédié), sur le `db` partagé. */
+function posterAvec(db: DbDeTest, raterId: string, corps: unknown) {
+  return appAvec(db, authStub({ user: { id: raterId } })).request("/api/notes", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+}
+
+/**
+ * Seede une séance notable : organisateur (FK), terrain (FK), séance, puis tous
+ * les `joueurs` (raters + cible) et les inscriptions des seuls `presents`. Un id
+ * présent dans `joueurs` mais absent de `presents` existe SANS être inscrit
+ * (pour tester un non-présent → 403).
+ */
+async function semerSeancePost(db: DbDeTest, joueurs: string[], presents: string[]) {
+  await db.insert(joueur).values([
+    { id: J_ORG, pseudo: "Orga" },
+    ...joueurs.map((id) => ({ id, pseudo: id })),
+  ]);
+  await db.insert(terrain).values({ id: "t_1", nom: "Terrain", lat: 16.24, lng: -61.53 });
+  await db.insert(seance).values({
+    id: SEANCE_POST,
+    terrainId: "t_1",
+    organisateurJoueurId: J_ORG,
+    debut: Date.now() + 7 * JOUR_MS,
+  });
+  if (presents.length > 0) {
+    await db.insert(inscription).values(
+      presents.map((joueurId, i) => ({ id: `ip_${i}`, seanceId: SEANCE_POST, joueurId })),
+    );
+  }
+}
+
+/** Lit la carte d'un joueur ; absente ⇒ jette (échec clair : `recomputeCarte` n'a pas tourné). */
+async function lireCarte(db: DbDeTest, joueurId: string) {
+  const [c] = await db.select().from(carte).where(eq(carte.joueurId, joueurId));
+  if (!c) throw new Error(`carte absente pour ${joueurId}`);
+  return c;
+}
+
+describe("POST /api/notes (auto-note/non-présents refusés, upsert, statut au seuil)", () => {
+  it("rater inscrit note une cible inscrite => 201, 1 ligne note, carte recalculée", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["r1", "cible"], ["r1", "cible"]);
+
+    const res = await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 4));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ ok: true });
+
+    // Exactement une note persistée pour la cible.
+    const lignes = await db.select().from(note).where(eq(note.cibleJoueurId, "cible"));
+    expect(lignes).toHaveLength(1);
+
+    // `recomputeCarte` a tourné : carte créée, axes/global cohérents (axes=4 → to99(4)).
+    const c = await lireCarte(db, "cible");
+    expect(c.vitesse).toBe(to99(4));
+    expect(c.noteGlobale).toBe(to99(4)); // moyenne des 5 axes99 (tous égaux)
+    expect(c.nbNotes).toBe(1);
+    expect(c.statut).toBe("en_calibration"); // 1 rater < seuil
+  });
+
+  it("refuse l'auto-note (cibleJoueurId === moi) => 400, rien en base", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["r1"], ["r1"]);
+
+    const res = await posterAvec(db, "r1", corpsNote(SEANCE_POST, "r1", 3));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "On ne se note pas soi-même." });
+    expect(await db.select().from(note)).toHaveLength(0);
+  });
+
+  it("refuse un rater NON inscrit => 403, rien en base", async () => {
+    const db = await creerDbDeTest();
+    // cible inscrite, mais r1 absent de la séance.
+    await semerSeancePost(db, ["r1", "cible"], ["cible"]);
+
+    const res = await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 3));
+    expect(res.status).toBe(403);
+    expect(await db.select().from(note)).toHaveLength(0);
+  });
+
+  it("refuse une cible NON inscrite => 403, rien en base", async () => {
+    const db = await creerDbDeTest();
+    // r1 inscrit, mais cible absente de la séance.
+    await semerSeancePost(db, ["r1", "cible"], ["r1"]);
+
+    const res = await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 3));
+    expect(res.status).toBe(403);
+    expect(await db.select().from(note)).toHaveLength(0);
+  });
+
+  it("re-note du même rater (même séance/cible) => upsert : 1 ligne, valeurs MAJ, carte = dernière note", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["r1", "cible"], ["r1", "cible"]);
+
+    expect((await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 2))).status).toBe(201);
+    expect((await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 5))).status).toBe(201);
+
+    // UPSERT : toujours UNE seule ligne pour (séance, rater, cible), valeurs remplacées.
+    const lignes = await db
+      .select()
+      .from(note)
+      .where(
+        and(
+          eq(note.seanceId, SEANCE_POST),
+          eq(note.raterJoueurId, "r1"),
+          eq(note.cibleJoueurId, "cible"),
+        ),
+      );
+    expect(lignes).toHaveLength(1);
+    expect(lignes[0]?.vitesse).toBe(5); // valeur MAJ, pas la première (2)
+
+    // La carte reflète la DERNIÈRE note (99), pas une moyenne ; 1 seul rater distinct.
+    const c = await lireCarte(db, "cible");
+    expect(c.noteGlobale).toBe(to99(5));
+    expect(c.nbNotes).toBe(1);
+  });
+
+  it("statut au seuil : 2 raters distincts => en_calibration ; 3ᵉ rater => calibree", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["r1", "r2", "r3", "cible"], ["r1", "r2", "r3", "cible"]);
+
+    await posterAvec(db, "r1", corpsNote(SEANCE_POST, "cible", 3));
+    await posterAvec(db, "r2", corpsNote(SEANCE_POST, "cible", 3));
+
+    // 2 raters DISTINCTS < seuil (3) ⇒ encore en calibration.
+    const apres2 = await lireCarte(db, "cible");
+    expect(apres2.nbNotes).toBe(2);
+    expect(apres2.statut).toBe("en_calibration");
+
+    // 3ᵉ rater distinct ⇒ atteint le seuil ⇒ bascule calibree.
+    await posterAvec(db, "r3", corpsNote(SEANCE_POST, "cible", 3));
+    const apres3 = await lireCarte(db, "cible");
+    expect(apres3.nbNotes).toBe(3);
+    expect(apres3.statut).toBe("calibree");
+  });
+
+  it("sans session => 401 (requireJoueur), rien en base", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["cible"], ["cible"]);
+
+    const res = await appAvec(db, authStub(null)).request("/api/notes", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corpsNote(SEANCE_POST, "cible", 3)),
+    });
+    expect(res.status).toBe(401);
+    expect(await db.select().from(note)).toHaveLength(0);
+  });
+
+  it("corps invalide (axe hors 1..5) => 400, rien en base", async () => {
+    const db = await creerDbDeTest();
+    await semerSeancePost(db, ["r1", "cible"], ["r1", "cible"]);
+
+    const corps = corpsNote(SEANCE_POST, "cible", 3);
+    corps.axes.vitesse = 6; // au-dessus de RATING_MAX (5)
+    const res = await posterAvec(db, "r1", corps);
+    expect(res.status).toBe(400);
+    expect(await db.select().from(note)).toHaveLength(0);
   });
 });
