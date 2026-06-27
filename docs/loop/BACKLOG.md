@@ -42,7 +42,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 - [x] **P4.1** Générer les clés **VAPID** et les câbler en secrets (pas en clair). _Fait quand :_ clé publique exposée au front, privée en secret ; doc à jour. (Je peux générer les clés.)
 - [x] **P4.2** Abonnement push : `POST /api/push/subscribe` stocke endpoint+clés. _Fait quand :_ une souscription est persistée ; test vert.
 - [x] **P4.3** Alertes : `GET`/`POST /api/alertes` (rayon minutes→km, communes). _Fait quand :_ création testée (conversion minutes→km vérifiée) ; test vert.
-- [ ] **P4.4** Matching à la création de séance : trouver les alertes couvrantes (rayon haversine et/ou commune) et envoyer le push Web. _Fait quand :_ création d'une séance dans une zone d'alerte déclenche un envoi (mocké) ; test vert.
+- [x] **P4.4** Matching à la création de séance : trouver les alertes couvrantes (rayon haversine et/ou commune) et envoyer le push Web. _Fait quand :_ création d'une séance dans une zone d'alerte déclenche un envoi (mocké) ; test vert.
 
 ## P5 — Carte & tuiles (gratuit à vie)
 
@@ -88,3 +88,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P3 — addenda (à arbitrer)
 
 - [ ] **P3.5** Cycle de réévaluation : `recomputeCarte` moyenne TOUTES les notes (pas seulement depuis la dernière réévaluation) et ne remet jamais `reevaluationDemandee=false` après recalibration → la nouvelle calibration ne « remplace » pas l'ancienne (contraire à CONTEXT › Réévaluation) et un joueur réévalué reste à noter indéfiniment. _Fait quand :_ après réévaluation, seules les notes du nouveau cycle comptent et le flag se purge à la recalibration (≥ seuil). **Nécessite une décision de conception (colonne de cycle / timestamp de réévaluation = changement de schéma) → à arbitrer par l'humain.**
+
+## P4 — addenda (à arbitrer)
+
+- [ ] **P4.6** Vérifier l'envoi Web Push réel de bout en bout (VAPID + chiffrement RFC8291) en conditions réelles (navigateur abonné) lors de P7.2/P9.4 ; `envoyerWebPush` est implémenté mais non testé end-to-end (le test P4.4 mocke le sender). **État actuel = OSSATURE** (`apps/api/src/lib/notifications.ts`) : (1) la signature VAPID (JWT ES256) exige la clé privée `env.VAPID_PRIVATE_KEY`, que la signature `PushSender (sub, payload)` ne transporte pas → le câblage prod devra passer par une factory `creerWebPushSender(env)` au lieu d'injecter `envoyerWebPush` directement ; (2) le chiffrement du payload (RFC 8291, `aes128gcm`) n'est pas implémenté → en l'état on émet un « tickle » sans corps. Workers-compatible (fetch/Web Crypto, aucun import Node `web-push`).

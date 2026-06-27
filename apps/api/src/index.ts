@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth } from "./auth.js";
 import { getDb } from "./db/index.js";
+import { envoyerWebPush } from "./lib/notifications.js";
 import { terrains } from "./routes/terrains.js";
 import { seances } from "./routes/seances.js";
 import { notes } from "./routes/notes.js";
@@ -27,6 +28,7 @@ app.use("*", async (c, next) => {
 app.use("*", async (c, next) => {
   c.set("auth", createAuth(c.env));
   c.set("db", getDb(c.env));
+  c.set("pushSender", envoyerWebPush);
   await next();
 });
 

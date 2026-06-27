@@ -3,6 +3,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { createSeanceSchema, haversineKm } from "@swe/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
+import { notifierNouvelleSeance, envoyerWebPush } from "../lib/notifications.js";
 import type { Env, Variables } from "../types.js";
 
 export const seances = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -92,7 +93,27 @@ seances.post("/", requireJoueur, async (c) => {
     joueurId: c.var.joueurId!,
   });
 
-  // TODO: matcher les Alertes et envoyer les push Web (voir routes/alertes.ts).
+  // Matcher les Alertes couvrant le terrain et pousser une notif Web aux abonnés.
+  // BEST-EFFORT : la notification ne doit JAMAIS faire échouer la création (201
+  // garanti) — d'où le try/catch englobant, même si chaque envoi est déjà
+  // best-effort dans `notifierNouvelleSeance`.
+  try {
+    const [terrainRow] = await db
+      .select()
+      .from(schema.terrain)
+      .where(eq(schema.terrain.id, terrainId));
+    if (terrainRow) {
+      await notifierNouvelleSeance(
+        db,
+        row,
+        terrainRow,
+        c.get("pushSender") ?? envoyerWebPush,
+      );
+    }
+  } catch {
+    // On ignore : la séance est créée quoi qu'il arrive côté notification.
+  }
+
   return c.json(row, 201);
 });
 

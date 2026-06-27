@@ -3,9 +3,17 @@ import { Hono } from "hono";
 import { and, eq } from "drizzle-orm";
 import { seances } from "./seances.js";
 import { creerDbDeTest } from "../test/db.js";
-import { joueur, terrain, seance, inscription } from "../db/schema.js";
+import {
+  joueur,
+  terrain,
+  seance,
+  inscription,
+  alerte,
+  pushSubscription,
+} from "../db/schema.js";
 import type { Auth } from "../auth.js";
 import type { Env, Variables } from "../types.js";
+import type { PushSender } from "../lib/notifications.js";
 
 /** Type de la base de test (libsql in-memory) — assignable à `Variables.db`. */
 type DbDeTest = Awaited<ReturnType<typeof creerDbDeTest>>;
@@ -388,4 +396,207 @@ describe("GET /:id (détail séance : terrain + inscrits + jauge)", () => {
   function app404(db: DbDeTest) {
     return appAvec(db, authStub(null)).request("/api/seances/inconnu");
   }
+});
+
+/**
+ * Matching des Alertes + push à la création de séance (P4.4) — cœur du « Fait
+ * quand » : « création d'une séance dans une zone d'alerte déclenche un envoi
+ * (mocké) ».
+ *
+ * POURQUOI (pour la prochaine itération, sans mon contexte) :
+ * À la création (`POST /api/seances`), le handler doit trouver les Alertes
+ * couvrant le terrain (rayon haversine OU commune, cf. `alerteCouvre`) et pousser
+ * une notif Web à chaque abonné concerné — SANS jamais faire échouer la création
+ * (201 garanti, envoi best-effort). L'envoi réel (`envoyerWebPush`) est une
+ * frontière réseau : on l'INJECTE (`PushSender`) et on le MOCKE ici, exactement
+ * comme `auth`/`db`. Le mini-app de test pose donc un 3ᵉ seam `pushSender` dans le
+ * contexte avant `.route`, et le mock enregistre `(sub, payload)`.
+ *
+ * On distingue le destinataire (`j_alert`, abonné dont l'alerte couvre le terrain)
+ * de l'organisateur (`j_org`) : un organisateur n'est JAMAIS notifié de sa propre
+ * séance, même s'il a une alerte couvrante (on filtre `alerte.joueurId ===
+ * seance.organisateurJoueurId`).
+ *
+ * Couverture : (1) match rayon ⇒ mock appelé 1× avec la sub de `j_alert`, payload
+ * contenant `seanceId` ; (2) hors zone (rayon ET commune ne matchent pas) ⇒ mock
+ * non appelé ; (3) match commune ⇒ mock appelé ; (4) organisateur exclu ⇒ même
+ * avec une alerte couvrante côté `j_org`, il n'est pas notifié.
+ */
+describe("POST /api/seances : matching alertes + push (P4.4)", () => {
+  const J_ALERT = "j_alert";
+
+  // Terrain cible : sur le point de référence, commune renseignée.
+  const COORD_TERRAIN = { lat: 16.24, lng: -61.53 };
+  const COMMUNE_TERRAIN = "Le Gosier";
+  // Centre d'alerte « loin » (~100 km) pour les cas hors zone.
+  const CENTRE_LOIN = { lat: 16.0, lng: -62.5 };
+
+  /** Mock `PushSender` qui mémorise chaque `(sub, payload)`. */
+  function mockSender() {
+    const appels: Array<{
+      sub: { endpoint: string; p256dh: string; auth: string };
+      payload: string;
+    }> = [];
+    const sender: PushSender = async (sub, payload) => {
+      appels.push({ sub, payload });
+    };
+    return { sender, appels };
+  }
+
+  /** Mini-app qui injecte db + auth + un `pushSender` mocké, puis monte les routes. */
+  function appAvecSender(db: DbDeTest, auth: Auth, sender: PushSender) {
+    const app = new Hono<{ Bindings: Env; Variables: Variables }>();
+    app.use("*", async (c, next) => {
+      c.set("db", db);
+      c.set("auth", auth);
+      c.set("pushSender", sender);
+      await next();
+    });
+    app.route("/api/seances", seances);
+    return app;
+  }
+
+  /**
+   * Seede l'organisateur `j_org` + le terrain cible (coords + commune `Le
+   * Gosier`). Renvoie l'id de terrain.
+   */
+  async function semerCible(db: DbDeTest) {
+    await db.insert(joueur).values({ id: J_ORG, pseudo: "Orga" }).onConflictDoNothing();
+    await db.insert(terrain).values({
+      id: "t_cible",
+      nom: "Terrain cible",
+      lat: COORD_TERRAIN.lat,
+      lng: COORD_TERRAIN.lng,
+      commune: COMMUNE_TERRAIN,
+    });
+    return "t_cible";
+  }
+
+  /** Seede un joueur + son alerte + sa subscription push (1 device). */
+  async function semerAbonne(
+    db: DbDeTest,
+    joueurId: string,
+    alerteId: string,
+    champsAlerte: {
+      centreLat?: number | null;
+      centreLng?: number | null;
+      rayonKm?: number | null;
+      communes?: string | null;
+    },
+  ) {
+    await db.insert(joueur).values({ id: joueurId, pseudo: joueurId }).onConflictDoNothing();
+    await db.insert(alerte).values({
+      id: alerteId,
+      joueurId,
+      centreLat: champsAlerte.centreLat ?? null,
+      centreLng: champsAlerte.centreLng ?? null,
+      rayonKm: champsAlerte.rayonKm ?? null,
+      communes: champsAlerte.communes ?? null,
+    });
+    await db.insert(pushSubscription).values({
+      id: `sub_${joueurId}`,
+      joueurId,
+      endpoint: `https://push.example/${joueurId}`,
+      p256dh: `p256dh_${joueurId}`,
+      auth: `auth_${joueurId}`,
+    });
+  }
+
+  const creerSeance = (
+    app: ReturnType<typeof appAvecSender>,
+    terrainId: string,
+  ) => app.request("/api/seances", postJson({ terrainId, debut: futur(), joueurIdeal: 10 }));
+
+  it("match rayon : crée la séance (201) ET notifie l'abonné couvert 1× (payload avec seanceId)", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semerCible(db);
+    // Alerte de j_alert centrée sur le terrain, rayon 10 km ⇒ couvre.
+    await semerAbonne(db, J_ALERT, "a_rayon", {
+      centreLat: COORD_TERRAIN.lat,
+      centreLng: COORD_TERRAIN.lng,
+      rayonKm: 10,
+    });
+    const { sender, appels } = mockSender();
+    const app = appAvecSender(db, authStub({ user: { id: J_ORG } }), sender);
+
+    const res = await creerSeance(app, terrainId);
+    expect(res.status).toBe(201);
+    const cree = (await res.json()) as { id: string };
+
+    // Le mock a été appelé EXACTEMENT 1× avec la subscription de j_alert.
+    expect(appels).toHaveLength(1);
+    expect(appels[0]!.sub.endpoint).toBe(`https://push.example/${J_ALERT}`);
+    // Le payload référence la séance créée.
+    const payload = JSON.parse(appels[0]!.payload) as { seanceId: string; terrainId: string };
+    expect(payload.seanceId).toBe(cree.id);
+    expect(payload.terrainId).toBe(terrainId);
+  });
+
+  it("hors zone : alerte loin (rayon) et commune absente ⇒ 201 mais mock NON appelé", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semerCible(db);
+    // Alerte centrée à ~100 km, rayon 10 ⇒ ne couvre pas ; communes vide.
+    await semerAbonne(db, J_ALERT, "a_loin", {
+      centreLat: CENTRE_LOIN.lat,
+      centreLng: CENTRE_LOIN.lng,
+      rayonKm: 10,
+      communes: JSON.stringify(["Baie-Mahault"]), // ≠ Le Gosier
+    });
+    const { sender, appels } = mockSender();
+    const app = appAvecSender(db, authStub({ user: { id: J_ORG } }), sender);
+
+    const res = await creerSeance(app, terrainId);
+    expect(res.status).toBe(201);
+    expect(appels).toHaveLength(0);
+  });
+
+  it("match commune : alerte sans rayon mais commune du terrain listée ⇒ mock appelé 1×", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semerCible(db);
+    await semerAbonne(db, J_ALERT, "a_commune", {
+      communes: JSON.stringify([COMMUNE_TERRAIN]),
+    });
+    const { sender, appels } = mockSender();
+    const app = appAvecSender(db, authStub({ user: { id: J_ORG } }), sender);
+
+    const res = await creerSeance(app, terrainId);
+    expect(res.status).toBe(201);
+    expect(appels).toHaveLength(1);
+    expect(appels[0]!.sub.endpoint).toBe(`https://push.example/${J_ALERT}`);
+  });
+
+  it("organisateur exclu : j_org a lui-même une alerte couvrante ⇒ il n'est PAS notifié", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semerCible(db);
+    // j_org possède une alerte couvrant son propre terrain + une subscription.
+    await db.insert(alerte).values({
+      id: "a_org",
+      joueurId: J_ORG,
+      centreLat: COORD_TERRAIN.lat,
+      centreLng: COORD_TERRAIN.lng,
+      rayonKm: 10,
+      communes: null,
+    });
+    await db.insert(pushSubscription).values({
+      id: "sub_org",
+      joueurId: J_ORG,
+      endpoint: `https://push.example/${J_ORG}`,
+      p256dh: "p256dh_org",
+      auth: "auth_org",
+    });
+    // …et j_alert aussi (pour prouver qu'on notifie BIEN les autres, pas l'orga).
+    await semerAbonne(db, J_ALERT, "a_rayon", {
+      centreLat: COORD_TERRAIN.lat,
+      centreLng: COORD_TERRAIN.lng,
+      rayonKm: 10,
+    });
+    const { sender, appels } = mockSender();
+    const app = appAvecSender(db, authStub({ user: { id: J_ORG } }), sender);
+
+    const res = await creerSeance(app, terrainId);
+    expect(res.status).toBe(201);
+    // Un seul envoi : j_alert. JAMAIS j_org (sa propre séance).
+    expect(appels).toHaveLength(1);
+    expect(appels.map((a) => a.sub.endpoint)).toEqual([`https://push.example/${J_ALERT}`]);
+  });
 });
