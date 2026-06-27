@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createAuth } from "./auth.js";
+import { getDb } from "./db/index.js";
 import { terrains } from "./routes/terrains.js";
 import { seances } from "./routes/seances.js";
 import { notes } from "./routes/notes.js";
@@ -16,11 +17,14 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
-// Pose une instance Better Auth partagée dans le contexte : le handler
-// /api/auth/* et le middleware requireJoueur la réutilisent (une seule source),
-// et les tests peuvent injecter un stub avant requireJoueur.
+// Pose, dans le contexte, les frontières partagées par les routes :
+//  - l'instance Better Auth (réutilisée par /api/auth/* et requireJoueur) ;
+//  - le handle Drizzle (getDb(env), D1).
+// Source unique côté prod ; côté test, on injecte des stubs/équivalents avant
+// que les handlers ne les lisent (cf. middleware.test.ts, routes/terrains.test.ts).
 app.use("*", async (c, next) => {
   c.set("auth", createAuth(c.env));
+  c.set("db", getDb(c.env));
   await next();
 });
 

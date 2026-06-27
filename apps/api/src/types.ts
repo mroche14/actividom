@@ -1,3 +1,4 @@
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import type { Auth } from "./auth.js";
 
 /** Bindings Cloudflare (déclarés dans wrangler.toml) + secrets. */
@@ -19,5 +20,13 @@ export interface Variables {
    * Injectable en test pour stuber la frontière `api.getSession` sans réseau ni D1.
    */
   auth?: Auth;
+  /**
+   * Handle Drizzle posé par le middleware racine d'`index.ts` (= `getDb(env)`,
+   * donc D1 en prod). Injectable en test avec une base **libsql in-memory**
+   * (`creerDbDeTest()`), symétriquement à `auth`. Typé sur le supertype commun
+   * `BaseSQLiteDatabase<"async", …>` : les deux drivers (D1 et libsql) sont
+   * asynchrones et bâtis sur le même `schema`, donc tous deux assignables ici.
+   */
+  db?: BaseSQLiteDatabase<"async", unknown, typeof import("./db/schema.js")>;
   joueurId?: string;
 }

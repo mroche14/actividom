@@ -7,7 +7,7 @@ import type { Env, Variables } from "../types.js";
 export const terrains = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 terrains.get("/", async (c) => {
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   return c.json(await db.select().from(schema.terrain));
 });
 
@@ -16,7 +16,7 @@ terrains.post("/", requireJoueur, async (c) => {
   if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
   const { nom, coord, commune, natureAcces, eclairage, notes } = parsed.data;
 
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   const row = {
     id: crypto.randomUUID(),
     nom,
