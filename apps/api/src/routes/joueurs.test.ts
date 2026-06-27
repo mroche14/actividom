@@ -81,6 +81,11 @@ async function lireCarte(db: DbDeTest, joueurId: string) {
   return c;
 }
 
+/** GET public de la carte d'un joueur (pas d'auth requise pour cette lecture). */
+function lireCarteApi(db: DbDeTest, joueurId: string) {
+  return appAvec(db, authStub(null)).request(`/api/joueurs/${joueurId}/carte`);
+}
+
 describe("POST /api/joueurs/me/reevaluation (remet à calibrer + flag de réévaluation)", () => {
   it("carte calibrée => reevaluationDemandee=true ET statut=en_calibration, 200 { ok: true }", async () => {
     const db = await creerDbDeTest();
@@ -163,5 +168,116 @@ describe("POST /api/joueurs/me/reevaluation (remet à calibrer + flag de rééva
     );
     expect(res.status).toBe(401);
     expect(await res.json()).toEqual({ error: "Non authentifié" });
+  });
+});
+
+/**
+ * Test d'intégration de `GET /api/joueurs/:id/carte` (P3.4) : lecture PUBLIQUE
+ * de la carte d'un joueur. Contrat figé par l'orchestrateur :
+ *  - joueur inexistant ⇒ 404 `{ error: "Joueur introuvable" }` ;
+ *  - joueur AVEC ligne `carte` ⇒ 200, la carte agrégée (axes 0..99, global,
+ *    fair-play, nbNotes, statut, reevaluationDemandee) ;
+ *  - joueur SANS carte (jamais noté) ⇒ 200, carte PROVISOIRE par défaut
+ *    (tout null, nbNotes 0, statut "en_calibration"), PAS de 404 — le joueur
+ *    existe (invariant « sans carte = en calibration », cf. a-noter / P3.1).
+ *
+ * Forme de réponse identique entre carte calibrée et carte provisoire (mêmes
+ * clés, `updatedAt` interne exclu) ⇒ on asserte par `toEqual` exact.
+ */
+describe("GET /api/joueurs/:id/carte (carte calibrée ou provisoire)", () => {
+  it("carte calibrée => 200 avec axes 0..99, global, fair-play, statut calibree", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: "j_cal", pseudo: "Calibré" });
+    await db.insert(carte).values({
+      joueurId: "j_cal",
+      statut: "calibree",
+      vitesse: 80,
+      technique: 75,
+      passe: 70,
+      defense: 60,
+      physique: 85,
+      noteGlobale: 78,
+      fairPlay: 90,
+      nbNotes: 3,
+      reevaluationDemandee: false,
+    });
+
+    const res = await lireCarteApi(db, "j_cal");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      joueurId: "j_cal",
+      vitesse: 80,
+      technique: 75,
+      passe: 70,
+      defense: 60,
+      physique: 85,
+      fairPlay: 90,
+      noteGlobale: 78,
+      nbNotes: 3,
+      statut: "calibree",
+      reevaluationDemandee: false,
+    });
+  });
+
+  it("carte en calibration (1 note) => 200, statut en_calibration", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: "j_encal", pseudo: "EnCalib" });
+    await db.insert(carte).values({
+      joueurId: "j_encal",
+      statut: "en_calibration",
+      vitesse: 50,
+      technique: 55,
+      passe: 52,
+      defense: 48,
+      physique: 60,
+      noteGlobale: 53,
+      fairPlay: 70,
+      nbNotes: 1,
+    });
+
+    const res = await lireCarteApi(db, "j_encal");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      joueurId: "j_encal",
+      vitesse: 50,
+      technique: 55,
+      passe: 52,
+      defense: 48,
+      physique: 60,
+      fairPlay: 70,
+      noteGlobale: 53,
+      nbNotes: 1,
+      statut: "en_calibration",
+      reevaluationDemandee: false,
+    });
+  });
+
+  it("joueur sans carte => 200, carte provisoire par défaut (axes/global null, nbNotes 0)", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: "j_vierge", pseudo: "Vierge" });
+    // AUCUNE ligne carte seedée (joueur jamais noté).
+
+    const res = await lireCarteApi(db, "j_vierge");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      joueurId: "j_vierge",
+      vitesse: null,
+      technique: null,
+      passe: null,
+      defense: null,
+      physique: null,
+      fairPlay: null,
+      noteGlobale: null,
+      nbNotes: 0,
+      statut: "en_calibration",
+      reevaluationDemandee: false,
+    });
+  });
+
+  it("joueur inexistant => 404 { error: \"Joueur introuvable\" }", async () => {
+    const db = await creerDbDeTest();
+    const res = await lireCarteApi(db, "inconnu");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Joueur introuvable" });
   });
 });
