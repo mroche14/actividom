@@ -25,7 +25,7 @@ Compte → (le tien) → permissions :
 ## Ce que je génère/fais moi-même (pas besoin de toi)
 
 - **`BETTER_AUTH_SECRET`** : je génère une chaîne aléatoire et la pose en secret.
-- **Clés VAPID** (Web Push) : je les génère (`web-push generate-vapid-keys`) ; publique côté front, privée en secret Worker.
+- **Clés VAPID** (Web Push) : je les génère (`web-push generate-vapid-keys`). La **publique** est servie au front via `GET /api/push/public-key` (= `applicationServerKey`, pas un secret). La **privée** est un secret Worker : `apps/api/.dev.vars` en dev, `wrangler secret put VAPID_PRIVATE_KEY` en prod. Jamais commitées (seuls des placeholders dans `apps/api/.dev.vars.example`).
 - **Base D1** : `wrangler d1 create swe` + je colle l'`id` dans `wrangler.toml` + migrations.
 - **Bucket R2** `swe-tiles` (si R2 activé), **déploiement Worker** et **Pages**, **`wrangler secret put`**.
 

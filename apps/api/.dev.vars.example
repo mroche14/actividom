@@ -4,3 +4,7 @@ GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 APPLE_CLIENT_ID=""
 APPLE_CLIENT_SECRET=""
+# Web Push (VAPID). Générer avec `npx web-push generate-vapid-keys`.
+# Publique : servie au front via GET /api/push/public-key. Privée : secret.
+VAPID_PUBLIC_KEY="B...cle-publique-placeholder"
+VAPID_PRIVATE_KEY="cle-privee-placeholder"

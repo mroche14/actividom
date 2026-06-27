@@ -7,6 +7,7 @@ import { seances } from "./routes/seances.js";
 import { notes } from "./routes/notes.js";
 import { joueurs } from "./routes/joueurs.js";
 import { alertes } from "./routes/alertes.js";
+import { push } from "./routes/push.js";
 import type { Env, Variables } from "./types.js";
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -41,5 +42,6 @@ app.route("/api/seances", seances);
 app.route("/api/notes", notes);
 app.route("/api/joueurs", joueurs);
 app.route("/api/alertes", alertes);
+app.route("/api/push", push);
 
 export default app;

@@ -7,6 +7,8 @@ export interface Env {
   TILES: R2Bucket;
   APP_URL: string;
   BETTER_AUTH_SECRET: string;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_KEY: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   APPLE_CLIENT_ID?: string;
