@@ -10,6 +10,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getDb } from "./db/index.js";
+import { creerOuMajProfilJoueur } from "./lib/profil.js";
 import type { Env } from "./types.js";
 
 export function createAuth(env: Env) {
@@ -17,6 +18,18 @@ export function createAuth(env: Env) {
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.APP_URL,
     database: drizzleAdapter(getDb(env), { provider: "sqlite" }),
+    // Au premier login OAuth, Better Auth crée la ligne `user` ; ce hook
+    // « après création » matérialise alors le PROFIL métier `joueur`
+    // (pseudo/avatar dérivés de l'OAuth). Idempotent côté `joueur` (P1.3).
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user) => {
+            await creerOuMajProfilJoueur(getDb(env), user);
+          },
+        },
+      },
+    },
     socialProviders: {
       ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
         ? {
