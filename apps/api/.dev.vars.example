@@ -1,0 +1,6 @@
+# Copier en `.dev.vars` (non commité) pour le dev local.
+BETTER_AUTH_SECRET="genere-une-chaine-aleatoire-longue"
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+APPLE_CLIENT_ID=""
+APPLE_CLIENT_SECRET=""

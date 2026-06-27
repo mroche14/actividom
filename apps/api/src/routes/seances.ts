@@ -1,0 +1,84 @@
+import { Hono } from "hono";
+import { and, eq, gte } from "drizzle-orm";
+import { createSeanceSchema, haversineKm } from "@swe/shared";
+import { getDb, schema } from "../db/index.js";
+import { requireJoueur } from "../middleware.js";
+import type { Env, Variables } from "../types.js";
+
+export const seances = new Hono<{ Bindings: Env; Variables: Variables }>();
+
+/** Séances à venir, avec leur terrain. Filtre optionnel ?lat=&lng=&km= (proxy distance). */
+seances.get("/", async (c) => {
+  const db = getDb(c.env);
+  const rows = await db
+    .select({ seance: schema.seance, terrain: schema.terrain })
+    .from(schema.seance)
+    .innerJoin(schema.terrain, eq(schema.seance.terrainId, schema.terrain.id))
+    .where(gte(schema.seance.debut, Date.now()));
+
+  const lat = Number(c.req.query("lat"));
+  const lng = Number(c.req.query("lng"));
+  const km = Number(c.req.query("km"));
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(km)) {
+    return c.json(
+      rows.filter(
+        (r) =>
+          haversineKm(
+            { lat, lng },
+            { lat: r.terrain.lat, lng: r.terrain.lng },
+          ) <= km,
+      ),
+    );
+  }
+  return c.json(rows);
+});
+
+seances.post("/", requireJoueur, async (c) => {
+  const parsed = createSeanceSchema.safeParse(await c.req.json());
+  if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
+  const { terrainId, debut, joueurIdeal, description } = parsed.data;
+
+  const db = getDb(c.env);
+  const row = {
+    id: crypto.randomUUID(),
+    terrainId,
+    organisateurJoueurId: c.var.joueurId!,
+    debut: Date.parse(debut),
+    joueurIdeal: joueurIdeal ?? null,
+    description: description ?? null,
+  };
+  await db.insert(schema.seance).values(row);
+
+  // L'organisateur est inscrit d'office.
+  await db.insert(schema.inscription).values({
+    id: crypto.randomUUID(),
+    seanceId: row.id,
+    joueurId: c.var.joueurId!,
+  });
+
+  // TODO: matcher les Alertes et envoyer les push Web (voir routes/alertes.ts).
+  return c.json(row, 201);
+});
+
+/** S'inscrire à une séance (jamais refusé : la jauge est indicative). */
+seances.post("/:id/inscription", requireJoueur, async (c) => {
+  const seanceId = c.req.param("id");
+  const db = getDb(c.env);
+  const existe = await db
+    .select()
+    .from(schema.inscription)
+    .where(
+      and(
+        eq(schema.inscription.seanceId, seanceId),
+        eq(schema.inscription.joueurId, c.var.joueurId!),
+      ),
+    );
+  if (existe.length > 0) return c.json({ ok: true, deja: true });
+
+  await db.insert(schema.inscription).values({
+    id: crypto.randomUUID(),
+    seanceId,
+    joueurId: c.var.joueurId!,
+  });
+  return c.json({ ok: true }, 201);
+});

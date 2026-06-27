@@ -1,0 +1,17 @@
+{
+  "name": "swe-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SWE — découvrir, organiser et rejoindre des séances de foot informelles en Guadeloupe",
+  "packageManager": "pnpm@11.3.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @swe/api db:generate",
+    "db:migrate:local": "pnpm --filter @swe/api db:migrate:local"
+  }
+}

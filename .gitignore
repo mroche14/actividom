@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+.wrangler/
+.dev.vars
+*.local
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+
+# Capacitor / Android
+mobile/android/
+mobile/ios/
+mobile/www/
+
+# Drizzle / D1 local
+apps/api/.drizzle/
+apps/api/local.db*

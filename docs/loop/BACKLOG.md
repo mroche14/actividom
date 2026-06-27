@@ -1,0 +1,86 @@
+# BACKLOG — SWE
+
+Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne `[ ]` non bloquée, en respectant l'ordre des phases. `[x]` = faite, `[blocked]` = en attente d'une réponse humaine (voir `OPEN-QUESTIONS.md`).
+
+> Convention : chaque tâche a un **_Fait quand :_** mécaniquement vérifiable. Si ce n'est pas vérifiable, c'est une ambiguïté → passe par la porte d'ambiguïté du PROMPT.
+
+---
+
+## P0 — Fondations
+
+- [x] **P0.1** Monorepo pnpm (shared / api / web / mobile), tsconfig, typecheck vert. _(fait au scaffold)_
+- [x] **P0.2** Domaine partagé (`@swe/shared`) : axes, calibration, géo, schémas zod. _(fait au scaffold)_
+- [x] **P0.3** Modèle Drizzle (12 tables) + migration générée. _(fait au scaffold)_
+- [x] **P0.4** Init git + premier commit de l'état actuel. _Fait quand :_ `git log` montre ≥1 commit et `git status` est propre.
+- [ ] **P0.5** Runner de tests **Vitest** à la racine + 1 test trivial dans `@swe/shared` (ex. `noteGlobale`). _Fait quand :_ `pnpm -r test` passe au vert.
+- [ ] **P0.6** Tests unitaires du domaine : `to99`, `noteGlobale`, `calibrationStatut`, `haversineKm`, `rayonKmFromMinutes`. _Fait quand :_ ces 5 fonctions ont des tests verts couvrant cas limites.
+- [ ] **P0.7** CI GitHub Actions (typecheck + test) sur push. _Fait quand :_ workflow présent et valide (`act` ou lint YAML OK).
+
+## P1 — Authentification (Better Auth)
+
+- [ ] **P1.1** Brancher Better Auth : tables d'auth générées + intégrées aux migrations D1. _Fait quand :_ `db:generate` inclut les tables user/session/account et `typecheck` vert.
+- [ ] **P1.2** Remplacer le middleware `requireJoueur` (en-tête de dev `x-joueur-id`) par l'extraction de session Better Auth. _Fait quand :_ une requête sans session valide reçoit 401 ; avec session, `joueurId` est posé. Test d'intégration vert.
+- [ ] **P1.3** Création/MAJ du profil `joueur` au premier login (pseudo, avatar). _Fait quand :_ après login, une ligne `joueur` existe ; test vert.
+- [ ] **P1.4** UI front : écran de connexion (Google/Apple) + état authentifié. _Fait quand :_ le bouton lance le flux OAuth et l'app affiche le joueur connecté. (Dépend des clés OAuth — voir CLOUDFLARE.md.)
+
+## P2 — API domaine cœur
+
+- [ ] **P2.1** Terrains : `GET /api/terrains`, `POST` (validation zod), tests. _Fait quand :_ créer puis lister un terrain fonctionne ; tests verts.
+- [ ] **P2.2** Séances : `POST` (organisateur inscrit d'office), `GET` à venir + filtre `?lat&lng&km`, tests. _Fait quand :_ création + filtre distance testés verts.
+- [ ] **P2.3** Inscription : `POST /api/seances/:id/inscription` idempotent (jauge jamais bloquante). _Fait quand :_ double inscription ne crée pas de doublon ; test vert.
+- [ ] **P2.4** Lecture séance détaillée (terrain + liste des inscrits + jauge). _Fait quand :_ endpoint renvoie inscrits + `joueurIdeal` ; test vert.
+
+## P3 — Notation & calibration
+
+- [ ] **P3.1** `GET /api/notes/a-noter/:seanceId` : présents encore en calibration, non déjà notés par moi. _Fait quand :_ exclut soi-même, les calibrés et les déjà-notés ; test vert.
+- [ ] **P3.2** `POST /api/notes` : refuse l'auto-note et les non-présents, upsert, recalcule la carte. _Fait quand :_ règles testées + `recomputeCarte` met à jour statut au seuil. Test vert.
+- [ ] **P3.3** Demande de réévaluation : `POST /api/joueurs/me/reevaluation` (repasse `reevaluationDemandee=true`). _Fait quand :_ le joueur redevient « à noter » aux séances suivantes ; test vert.
+- [ ] **P3.4** Carte joueur : `GET /api/joueurs/:id/carte` (axes 0-99, global, fair-play, statut). _Fait quand :_ renvoie la carte calibrée/provisoire ; test vert.
+
+## P4 — Alertes & Web Push
+
+- [ ] **P4.1** Générer les clés **VAPID** et les câbler en secrets (pas en clair). _Fait quand :_ clé publique exposée au front, privée en secret ; doc à jour. (Je peux générer les clés.)
+- [ ] **P4.2** Abonnement push : `POST /api/push/subscribe` stocke endpoint+clés. _Fait quand :_ une souscription est persistée ; test vert.
+- [ ] **P4.3** Alertes : `GET`/`POST /api/alertes` (rayon minutes→km, communes). _Fait quand :_ création testée (conversion minutes→km vérifiée) ; test vert.
+- [ ] **P4.4** Matching à la création de séance : trouver les alertes couvrantes (rayon haversine et/ou commune) et envoyer le push Web. _Fait quand :_ création d'une séance dans une zone d'alerte déclenche un envoi (mocké) ; test vert.
+
+## P5 — Carte & tuiles (gratuit à vie)
+
+- [ ] **P5.1** Pipeline tuiles **Protomaps** Guadeloupe → `.pmtiles` sur **R2**, servi par le Worker. _Fait quand :_ une route Worker sert les tuiles depuis R2. (Dépend de l'accès R2.)
+- [ ] **P5.2** `MapView` bascule sur le style Protomaps/R2 (au lieu des tuiles de démo). _Fait quand :_ la carte rend la Guadeloupe depuis R2.
+- [ ] **P5.3** Marqueurs de séances sur la carte + modèle glTF léger (ballon) sur les séances actives. _Fait quand :_ les séances à venir apparaissent géolocalisées ; perf OK.
+
+## P6 — Front (UX)
+
+- [ ] **P6.1** Routing + structure de pages (liste, détail séance, créer séance, créer terrain, profil/carte, réglages alertes). _Fait quand :_ navigation fonctionnelle entre toutes les pages.
+- [ ] **P6.2** Liste & détail des séances (jauge, éclairage, distance). _Fait quand :_ données réelles affichées depuis l'API.
+- [ ] **P6.3** Créer une séance / un terrain (formulaires validés par les schémas zod partagés). _Fait quand :_ création end-to-end depuis l'UI.
+- [ ] **P6.4** **Écran de fin de séance** : notation des présents en calibration (5 axes + fair-play). _Fait quand :_ noter mène à une carte mise à jour ; flux testé.
+- [ ] **P6.5** Profil joueur = la **carte FIFA** (réutilise `PlayerCard`) + bouton « me faire réévaluer ». _Fait quand :_ la carte reflète l'API.
+- [ ] **P6.6** Réglages d'alertes (rayon en minutes + communes) avec carte de sélection. _Fait quand :_ créer/supprimer une alerte depuis l'UI.
+
+## P7 — PWA & offline
+
+- [ ] **P7.1** Icônes PWA (192/512) + écran d'installation. _Fait quand :_ build PWA sans warning d'icône ; installable.
+- [ ] **P7.2** Permission push + abonnement depuis l'UI (incl. parcours iOS « écran d'accueil »). _Fait quand :_ l'utilisateur peut activer les notifs et reçoit un test.
+- [ ] **P7.3** Cache offline des données lues (séances récentes) pour les terrains à mauvaise couverture. _Fait quand :_ l'app affiche la dernière liste connue hors-ligne.
+
+## P8 — Mobile (Capacitor Android)
+
+- [ ] **P8.1** `cap add android` + sync du build web. _Fait quand :_ projet Android généré, `cap sync` OK.
+- [ ] **P8.2** Plugins natifs : Geolocation (« près de moi »), Camera (photo terrain). _Fait quand :_ permissions déclarées, appels fonctionnels.
+- [ ] **P8.3** Push natives Android (FCM) en complément du Web Push. _Fait quand :_ une notif arrive sur un appareil/émulateur Android.
+
+## P9 — Déploiement Cloudflare
+
+- [ ] **P9.1** Créer la base **D1** `swe` + coller l'`id` dans `wrangler.toml` + `db:migrate:remote`. _Fait quand :_ migrations appliquées en remote. (Dépend du token Cloudflare.)
+- [ ] **P9.2** Déployer le Worker (`@swe/api`). _Fait quand :_ `/health` répond en prod.
+- [ ] **P9.3** Déployer le front sur **Cloudflare Pages**. _Fait quand :_ l'URL Pages sert la PWA.
+- [ ] **P9.4** Pousser les secrets de prod (OAuth, VAPID, BETTER_AUTH_SECRET). _Fait quand :_ login + push fonctionnent en prod.
+
+## P10 — Phase 2 (différé, NE PAS commencer sans feu vert)
+
+- [blocked] **P10.1** Répertoire complet Institutions/Contacts + rôles opérationnels (éclairage, clé).
+- [blocked] **P10.2** Autorisations : upload de documents (PDF/photo) sur R2, validité, statuts.
+- [blocked] **P10.3** Isochrones réelles (si dépendance externe acceptée).
+- [blocked] **P10.4** App iOS native (si l'on accepte les 99 $/an Apple).

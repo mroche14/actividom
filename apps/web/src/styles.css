@@ -1,0 +1,100 @@
+:root {
+  --vert: #0a7d39;
+  --vert-clair: #19c463;
+  --fond: #0b1f12;
+  --fond-2: #11301d;
+  --or: #f4d35e;
+  --texte: #eaf5ee;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texte);
+  background:
+    radial-gradient(1200px 600px at 70% -10%, #1c5234 0%, transparent 60%),
+    var(--fond);
+  min-height: 100vh;
+}
+
+.topbar {
+  display: flex; align-items: baseline; gap: .75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #ffffff14;
+  position: sticky; top: 0; backdrop-filter: blur(8px);
+  background: #0b1f12cc; z-index: 10;
+}
+.logo { font-size: 1.4rem; font-weight: 800; letter-spacing: .5px; }
+.tagline { color: #a8c7b4; font-size: .9rem; }
+
+main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
+
+.hero {
+  display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
+  padding: 1.5rem 0 2rem;
+}
+.hero__pitch { flex: 1; min-width: 260px; }
+.hero__pitch h1 { font-size: 1.9rem; line-height: 1.1; margin-bottom: .6rem; }
+.hero__pitch p { color: #b9d4c4; max-width: 42ch; }
+
+.block { margin: 1.5rem 0; }
+.block h2 { font-size: 1.2rem; margin-bottom: .75rem; }
+
+.map {
+  width: 100%; height: 340px; border-radius: 14px; overflow: hidden;
+  border: 1px solid #ffffff1f;
+}
+
+.hint { color: #9fbfad; font-size: .9rem; }
+.hint code { background: #ffffff14; padding: .1rem .35rem; border-radius: 5px; }
+
+.seances { list-style: none; display: grid; gap: .6rem; }
+.seance {
+  background: var(--fond-2); border: 1px solid #ffffff14;
+  border-radius: 12px; padding: .8rem 1rem; display: flex; gap: .6rem;
+  align-items: center; flex-wrap: wrap;
+}
+.seance__commune { color: #9fbfad; }
+.seance__when { margin-left: auto; color: #cfe6da; font-variant-numeric: tabular-nums; }
+.seance__tag {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
+  background: #50320f; color: var(--or); padding: .15rem .45rem; border-radius: 999px;
+}
+
+/* --- Carte joueur (FIFA-like, effet 3D CSS) --- */
+.player-card {
+  position: relative;
+  width: 230px; height: 330px; flex: 0 0 auto;
+  border-radius: 18px;
+  padding: 1.1rem;
+  color: #1a1205;
+  background: linear-gradient(160deg, #f7e487 0%, #e8b84b 38%, #caa53c 100%);
+  box-shadow: 0 20px 50px #000a, inset 0 0 0 2px #fff3;
+  transition: transform .12s ease-out;
+  transform-style: preserve-3d;
+  overflow: hidden;
+  cursor: pointer;
+}
+.player-card__shine {
+  position: absolute; inset: 0;
+  background: linear-gradient(115deg, transparent 35%, #ffffff66 50%, transparent 65%);
+  mix-blend-mode: overlay; pointer-events: none;
+}
+.player-card__head { display: flex; justify-content: space-between; align-items: flex-start; }
+.player-card__ovr { display: flex; flex-direction: column; line-height: 1; }
+.player-card__ovr-num { font-size: 2.6rem; font-weight: 900; }
+.player-card__pos { font-weight: 800; letter-spacing: .08em; opacity: .8; }
+.player-card__badge {
+  background: #1a1205; color: var(--or); font-size: .6rem; font-weight: 800;
+  padding: .25rem .4rem; border-radius: 6px; letter-spacing: .05em;
+}
+.player-card__name {
+  margin: .8rem 0 .6rem; font-size: 1.35rem; font-weight: 900;
+  text-transform: uppercase; border-bottom: 2px solid #1a120533; padding-bottom: .5rem;
+}
+.player-card__stats { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .9rem; }
+.player-card__stat { display: flex; gap: .4rem; align-items: baseline; }
+.player-card__stat-val { font-weight: 900; font-size: 1.05rem; min-width: 1.8em; }
+.player-card__stat-label { font-size: .8rem; font-weight: 700; opacity: .75; }
+.player-card__stat--fair { grid-column: span 2; color: #0a5a2a; }

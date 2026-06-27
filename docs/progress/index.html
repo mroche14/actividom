@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SWE — Tableau de bord de construction</title>
+<style>
+/* ============================================================================
+   SWE — BUILD TRACKER ("Control Room"), inspiré de lead_gravity/architecture.
+   100% autonome (CSS+JS en ligne, zéro réseau), ouvrable via file://.
+   La boucle met à jour le bloc SWE_STATUS plus bas ; le rendu est data-driven.
+   ========================================================================== */
+:root{
+  --bg:#070b14; --panel:#0f1a2e; --panel2:#0b1220;
+  --line:#27406a; --line2:#1c2c47;
+  --ink:#d7e3f5; --ink-dim:#8298bd; --ink-faint:#5b7099;
+  --cyan:#38e1ff; --cyan-soft:#9fd9ff; --indigo:#7c8bff;
+  --green:#22c55e; --amber:#f59e0b;
+  --mono: ui-monospace,"SFMono-Regular","Cascadia Code","Consolas",monospace;
+  --sans:"Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box} html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans); color:var(--ink); line-height:1.45; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1200px 700px at 80% -10%, rgba(56,225,255,.07), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(124,139,255,.06), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(var(--line2) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line2) 1px,transparent 1px);
+  background-size:140px 140px,140px 140px;
+  mask-image:radial-gradient(ellipse at 50% 20%,#000 35%,transparent 92%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 20%,#000 35%,transparent 92%);
+  opacity:.6;
+}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:26px 22px 80px}
+
+.panel{
+  background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--line);border-radius:12px;position:relative;
+  box-shadow:0 0 50px rgba(56,225,255,.04), inset 0 1px 0 rgba(255,255,255,.03);
+}
+
+/* En-tête */
+.hdr{display:grid;grid-template-columns:1fr auto;gap:24px;padding:22px 26px;align-items:center}
+.brand{display:flex;align-items:center;gap:14px}
+.logo{font-size:30px;filter:drop-shadow(0 0 14px rgba(56,225,255,.4))}
+.hdr h1{margin:0;font-size:23px;color:#f3f8ff;letter-spacing:.3px}
+.hdr .tagline{color:var(--ink-dim);font-size:13px;margin-top:3px}
+.hdr .gen{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-top:6px}
+.ring-wrap{display:flex;align-items:center;gap:14px}
+.ring-wrap svg{filter:drop-shadow(0 0 10px rgba(56,225,255,.30))}
+.ring-meta .big{font-size:30px;font-weight:800;color:var(--cyan-soft);font-family:var(--mono);line-height:1}
+.ring-meta .lbl{font-size:11px;color:var(--ink-dim);margin-top:4px;font-family:var(--mono)}
+
+/* Barres par phase */
+.phases{margin-top:18px;padding:18px 26px 22px}
+.phases h2{font-size:13px;color:var(--cyan);font-family:var(--mono);letter-spacing:.5px;margin:0 0 14px;text-transform:uppercase}
+.phase-row{display:grid;grid-template-columns:230px 1fr 70px;gap:14px;align-items:center;margin-bottom:9px}
+.phase-row .pname{font-size:12.5px;color:var(--ink)}
+.phase-row .pname b{font-family:var(--mono);color:var(--cyan);margin-right:6px}
+.bar{height:12px;background:#0a1526;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:6px 0 0 6px;transition:width .6s ease;
+  background:linear-gradient(90deg,var(--indigo),var(--cyan));box-shadow:0 0 10px var(--cyan)}
+.phase-row .pcount{font-family:var(--mono);font-size:11.5px;color:var(--ink-dim);text-align:right}
+
+/* Légende */
+.legend{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:0 26px 18px;font-family:var(--mono);font-size:11.5px;color:var(--ink-dim)}
+.legend .item{display:flex;align-items:center;gap:7px}
+
+/* Panneaux de phase + tâches */
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;margin-top:22px}
+.phase{padding:14px 16px}
+.phase .ph-head{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line2);padding-bottom:9px;margin-bottom:10px}
+.phase .ph-id{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid var(--line);border-radius:5px;padding:2px 7px;background:#0a1426}
+.phase .ph-name{font-size:14px;color:#eaf2ff;font-weight:700}
+.phase .ph-count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.task{display:flex;align-items:flex-start;gap:10px;padding:6px 4px}
+.task+.task{border-top:1px solid #ffffff08}
+.task .tid{font-family:var(--mono);font-size:10.5px;color:var(--ink-faint);min-width:38px}
+.task .tt{font-size:12.5px;color:var(--ink)}
+.task.is-done .tt{color:var(--ink-dim);text-decoration:line-through;text-decoration-color:#ffffff22}
+.task.is-doing .tt{color:#fff}
+
+/* Pastilles (forme + couleur, daltonien-safe) */
+.dot{width:13px;height:13px;flex:0 0 auto;margin-top:2px}
+.dot.done{background:var(--green);border-radius:50%;box-shadow:0 0 8px rgba(34,197,94,.5)}
+.dot.doing{border:2px solid var(--cyan);border-radius:50%;background:linear-gradient(90deg,var(--cyan) 50%,transparent 50%);box-shadow:0 0 8px rgba(56,225,255,.5)}
+.dot.pending{border:2px solid var(--ink-faint);border-radius:50%;background:transparent}
+.dot.blocked{background:var(--amber);border-radius:2px;transform:rotate(45deg);box-shadow:0 0 8px rgba(245,158,11,.5)}
+.dot.deferred{border:1.5px dashed var(--ink-faint);border-radius:50%;background:transparent;opacity:.7}
+.phase.is-deferred{opacity:.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="hdr">
+      <div class="brand">
+        <span class="logo">⚽</span>
+        <div>
+          <h1>SWE — Tableau de bord de construction</h1>
+          <div class="tagline">Suivi de la boucle autonome · une tâche par itération</div>
+          <div class="gen" id="gen"></div>
+        </div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#0a1526" stroke-width="12"/>
+          <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="var(--cyan)" stroke-width="12"
+                  stroke-linecap="round" transform="rotate(-90 60 60)"/>
+        </svg>
+        <div class="ring-meta">
+          <div class="big" id="pct">0%</div>
+          <div class="lbl" id="ringcount">0 / 0 tâches</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phases">
+      <h2>Avancement par phase</h2>
+      <div id="phaseBars"></div>
+    </div>
+
+    <div class="legend">
+      <span class="item"><span class="dot done"></span> fait</span>
+      <span class="item"><span class="dot doing"></span> en cours</span>
+      <span class="item"><span class="dot pending"></span> à faire</span>
+      <span class="item"><span class="dot blocked"></span> bloqué (question humaine)</span>
+      <span class="item"><span class="dot deferred"></span> différé (phase 2)</span>
+    </div>
+  </div>
+
+  <div class="cols" id="cols"></div>
+</div>
+
+<script>
+/* SWE_STATUS:BEGIN — la boucle met à jour CE bloc. Statuts: done|doing|pending|blocked|deferred */
+const SWE_STATUS = {
+  generatedAt: "2026-06-27",
+  phases: [
+    { id:"P0", name:"Fondations", tasks:[
+      { id:"P0.1", t:"Monorepo + typecheck", s:"done" },
+      { id:"P0.2", t:"Domaine partagé (axes, calibration, géo, zod)", s:"done" },
+      { id:"P0.3", t:"Modèle Drizzle (12 tables) + migration", s:"done" },
+      { id:"P0.4", t:"Init git + premier commit", s:"done" },
+      { id:"P0.5", t:"Runner Vitest + 1 test", s:"pending" },
+      { id:"P0.6", t:"Tests unitaires du domaine", s:"pending" },
+      { id:"P0.7", t:"CI GitHub Actions", s:"pending" },
+    ]},
+    { id:"P1", name:"Authentification", tasks:[
+      { id:"P1.1", t:"Brancher Better Auth + tables D1", s:"pending" },
+      { id:"P1.2", t:"Middleware session (remplace x-joueur-id)", s:"pending" },
+      { id:"P1.3", t:"Profil joueur au 1er login", s:"pending" },
+      { id:"P1.4", t:"UI connexion Google/Apple", s:"pending" },
+    ]},
+    { id:"P2", name:"API domaine cœur", tasks:[
+      { id:"P2.1", t:"Terrains (GET/POST + tests)", s:"pending" },
+      { id:"P2.2", t:"Séances (POST/GET + filtre distance)", s:"pending" },
+      { id:"P2.3", t:"Inscription idempotente", s:"pending" },
+      { id:"P2.4", t:"Détail séance (inscrits + jauge)", s:"pending" },
+    ]},
+    { id:"P3", name:"Notation & calibration", tasks:[
+      { id:"P3.1", t:"À-noter (présents en calibration)", s:"pending" },
+      { id:"P3.2", t:"Soumettre note + recalcul carte", s:"pending" },
+      { id:"P3.3", t:"Demande de réévaluation", s:"pending" },
+      { id:"P3.4", t:"Lecture carte joueur", s:"pending" },
+    ]},
+    { id:"P4", name:"Alertes & Web Push", tasks:[
+      { id:"P4.1", t:"Clés VAPID en secrets", s:"pending" },
+      { id:"P4.2", t:"Abonnement push", s:"pending" },
+      { id:"P4.3", t:"Alertes (rayon + communes)", s:"pending" },
+      { id:"P4.4", t:"Matching à la création + envoi", s:"pending" },
+    ]},
+    { id:"P5", name:"Carte & tuiles", tasks:[
+      { id:"P5.1", t:"Tuiles Protomaps → R2", s:"pending" },
+      { id:"P5.2", t:"MapView sur style R2", s:"pending" },
+      { id:"P5.3", t:"Marqueurs + ballon glTF", s:"pending" },
+    ]},
+    { id:"P6", name:"Front (UX)", tasks:[
+      { id:"P6.1", t:"Routing + pages", s:"pending" },
+      { id:"P6.2", t:"Liste & détail séances", s:"pending" },
+      { id:"P6.3", t:"Créer séance / terrain", s:"pending" },
+      { id:"P6.4", t:"Écran fin de séance (notation)", s:"pending" },
+      { id:"P6.5", t:"Profil = carte FIFA", s:"pending" },
+      { id:"P6.6", t:"Réglages d'alertes", s:"pending" },
+    ]},
+    { id:"P7", name:"PWA & offline", tasks:[
+      { id:"P7.1", t:"Icônes PWA + install", s:"pending" },
+      { id:"P7.2", t:"Permission push (incl. iOS)", s:"pending" },
+      { id:"P7.3", t:"Cache offline lectures", s:"pending" },
+    ]},
+    { id:"P8", name:"Mobile (Android)", tasks:[
+      { id:"P8.1", t:"cap add android + sync", s:"pending" },
+      { id:"P8.2", t:"Plugins Geolocation/Camera", s:"pending" },
+      { id:"P8.3", t:"Push natives FCM", s:"pending" },
+    ]},
+    { id:"P9", name:"Déploiement Cloudflare", tasks:[
+      { id:"P9.1", t:"D1 remote + migrate", s:"pending" },
+      { id:"P9.2", t:"Déployer le Worker", s:"pending" },
+      { id:"P9.3", t:"Déployer le front (Pages)", s:"pending" },
+      { id:"P9.4", t:"Secrets de prod", s:"pending" },
+    ]},
+    { id:"P10", name:"Phase 2 (différé)", deferred:true, tasks:[
+      { id:"P10.1", t:"Répertoire institutions/contacts", s:"deferred" },
+      { id:"P10.2", t:"Autorisations (documents R2)", s:"deferred" },
+      { id:"P10.3", t:"Isochrones réelles", s:"deferred" },
+      { id:"P10.4", t:"App iOS native", s:"deferred" },
+    ]},
+  ],
+};
+/* SWE_STATUS:END */
+
+(function render(){
+  const ACTIVE = ["done","doing","pending","blocked"];
+  const all = SWE_STATUS.phases.flatMap(p => p.tasks);
+  const active = all.filter(t => ACTIVE.includes(t.s));
+  const done = active.filter(t => t.s === "done").length;
+  const pct = active.length ? Math.round(done/active.length*100) : 0;
+
+  document.getElementById("gen").textContent = "généré le " + SWE_STATUS.generatedAt + " · " + active.length + " tâches actives";
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("ringcount").textContent = done + " / " + active.length + " tâches";
+  const C = 2*Math.PI*52;
+  const ring = document.getElementById("ring");
+  ring.setAttribute("stroke-dasharray", C);
+  ring.setAttribute("stroke-dashoffset", C*(1-pct/100));
+
+  // Barres par phase
+  const bars = SWE_STATUS.phases.filter(p=>!p.deferred).map(p=>{
+    const a = p.tasks.filter(t=>ACTIVE.includes(t.s));
+    const d = a.filter(t=>t.s==="done").length;
+    const w = a.length ? Math.round(d/a.length*100) : 0;
+    return `<div class="phase-row">
+      <div class="pname"><b>${p.id}</b>${p.name}</div>
+      <div class="bar"><i style="width:${w}%"></i></div>
+      <div class="pcount">${d}/${a.length}</div></div>`;
+  }).join("");
+  document.getElementById("phaseBars").innerHTML = bars;
+
+  // Panneaux de phase
+  const cols = SWE_STATUS.phases.map(p=>{
+    const a = p.tasks.filter(t=>ACTIVE.includes(t.s));
+    const d = a.filter(t=>t.s==="done").length;
+    const head = p.deferred ? p.tasks.length+" différées" : d+"/"+a.length;
+    const tasks = p.tasks.map(t=>`
+      <div class="task is-${t.s}">
+        <span class="dot ${t.s}"></span>
+        <span class="tid">${t.id}</span>
+        <span class="tt">${t.t}</span>
+      </div>`).join("");
+    return `<div class="panel phase ${p.deferred?'is-deferred':''}">
+      <div class="ph-head"><span class="ph-id">${p.id}</span>
+        <span class="ph-name">${p.name}</span><span class="ph-count">${head}</span></div>
+      ${tasks}</div>`;
+  }).join("");
+  document.getElementById("cols").innerHTML = cols;
+})();
+</script>
+</body>
+</html>
