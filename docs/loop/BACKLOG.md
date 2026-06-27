@@ -21,7 +21,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 - [x] **P1.1** Brancher Better Auth : tables d'auth générées + intégrées aux migrations D1. _Fait quand :_ `db:generate` inclut les tables user/session/account et `typecheck` vert.
 - [x] **P1.2** Remplacer le middleware `requireJoueur` (en-tête de dev `x-joueur-id`) par l'extraction de session Better Auth. _Fait quand :_ une requête sans session valide reçoit 401 ; avec session, `joueurId` est posé. Test d'intégration vert.
 - [x] **P1.3** Création/MAJ du profil `joueur` au premier login (pseudo, avatar). _Fait quand :_ après login, une ligne `joueur` existe ; test vert.
-- [ ] **P1.4** UI front : écran de connexion (Google/Apple) + état authentifié. _Fait quand :_ le bouton lance le flux OAuth et l'app affiche le joueur connecté. (Dépend des clés OAuth — voir CLOUDFLARE.md.)
+- [blocked] **P1.4** UI front : écran de connexion (Google/Apple) + état authentifié. _Fait quand :_ le bouton lance le flux OAuth et l'app affiche le joueur connecté. (Dépend des clés OAuth — voir CLOUDFLARE.md.)
 
 ## P2 — API domaine cœur
 
