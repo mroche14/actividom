@@ -45,6 +45,17 @@ export const createNoteSchema = z.object({
 });
 export type CreateNote = z.infer<typeof createNoteSchema>;
 
+/**
+ * Abonnement Web Push : forme standard d'une `PushSubscription` du navigateur
+ * (`subscription.toJSON()` → `{ endpoint, keys: { p256dh, auth } }`). Le front
+ * valide avant d'envoyer, le Worker revalide à la réception (POST /api/push/subscribe).
+ */
+export const createPushSubscriptionSchema = z.object({
+  endpoint: z.string().url(),
+  keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
+});
+export type CreatePushSubscription = z.infer<typeof createPushSubscriptionSchema>;
+
 export const createAlerteSchema = z
   .object({
     libelle: z.string().max(80).optional(),

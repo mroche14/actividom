@@ -40,7 +40,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P4 — Alertes & Web Push
 
 - [x] **P4.1** Générer les clés **VAPID** et les câbler en secrets (pas en clair). _Fait quand :_ clé publique exposée au front, privée en secret ; doc à jour. (Je peux générer les clés.)
-- [ ] **P4.2** Abonnement push : `POST /api/push/subscribe` stocke endpoint+clés. _Fait quand :_ une souscription est persistée ; test vert.
+- [x] **P4.2** Abonnement push : `POST /api/push/subscribe` stocke endpoint+clés. _Fait quand :_ une souscription est persistée ; test vert.
 - [ ] **P4.3** Alertes : `GET`/`POST /api/alertes` (rayon minutes→km, communes). _Fait quand :_ création testée (conversion minutes→km vérifiée) ; test vert.
 - [ ] **P4.4** Matching à la création de séance : trouver les alertes couvrantes (rayon haversine et/ou commune) et envoyer le push Web. _Fait quand :_ création d'une séance dans une zone d'alerte déclenche un envoi (mocké) ; test vert.
 
