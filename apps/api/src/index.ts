@@ -5,6 +5,7 @@ import { getDb } from "./db/index.js";
 import { terrains } from "./routes/terrains.js";
 import { seances } from "./routes/seances.js";
 import { notes } from "./routes/notes.js";
+import { joueurs } from "./routes/joueurs.js";
 import { alertes } from "./routes/alertes.js";
 import type { Env, Variables } from "./types.js";
 
@@ -38,6 +39,7 @@ app.on(["GET", "POST"], "/api/auth/*", (c) =>
 app.route("/api/terrains", terrains);
 app.route("/api/seances", seances);
 app.route("/api/notes", notes);
+app.route("/api/joueurs", joueurs);
 app.route("/api/alertes", alertes);
 
 export default app;

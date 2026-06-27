@@ -34,7 +34,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 - [x] **P3.1** `GET /api/notes/a-noter/:seanceId` : présents encore en calibration, non déjà notés par moi. _Fait quand :_ exclut soi-même, les calibrés et les déjà-notés ; test vert.
 - [x] **P3.2** `POST /api/notes` : refuse l'auto-note et les non-présents, upsert, recalcule la carte. _Fait quand :_ règles testées + `recomputeCarte` met à jour statut au seuil. Test vert.
-- [ ] **P3.3** Demande de réévaluation : `POST /api/joueurs/me/reevaluation` (repasse `reevaluationDemandee=true`). _Fait quand :_ le joueur redevient « à noter » aux séances suivantes ; test vert.
+- [x] **P3.3** Demande de réévaluation : `POST /api/joueurs/me/reevaluation` (repasse `reevaluationDemandee=true`). _Fait quand :_ le joueur redevient « à noter » aux séances suivantes ; test vert.
 - [ ] **P3.4** Carte joueur : `GET /api/joueurs/:id/carte` (axes 0-99, global, fair-play, statut). _Fait quand :_ renvoie la carte calibrée/provisoire ; test vert.
 
 ## P4 — Alertes & Web Push
@@ -84,3 +84,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 - [blocked] **P10.2** Autorisations : upload de documents (PDF/photo) sur R2, validité, statuts.
 - [blocked] **P10.3** Isochrones réelles (si dépendance externe acceptée).
 - [blocked] **P10.4** App iOS native (si l'on accepte les 99 $/an Apple).
+
+## P3 — addenda (à arbitrer)
+
+- [ ] **P3.5** Cycle de réévaluation : `recomputeCarte` moyenne TOUTES les notes (pas seulement depuis la dernière réévaluation) et ne remet jamais `reevaluationDemandee=false` après recalibration → la nouvelle calibration ne « remplace » pas l'ancienne (contraire à CONTEXT › Réévaluation) et un joueur réévalué reste à noter indéfiniment. _Fait quand :_ après réévaluation, seules les notes du nouveau cycle comptent et le flag se purge à la recalibration (≥ seuil). **Nécessite une décision de conception (colonne de cycle / timestamp de réévaluation = changement de schéma) → à arbitrer par l'humain.**
