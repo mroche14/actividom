@@ -9,7 +9,7 @@ export const seances = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 /** Séances à venir, avec leur terrain. Filtre optionnel ?lat=&lng=&km= (proxy distance). */
 seances.get("/", async (c) => {
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   const rows = await db
     .select({ seance: schema.seance, terrain: schema.terrain })
     .from(schema.seance)
@@ -38,7 +38,7 @@ seances.post("/", requireJoueur, async (c) => {
   if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
   const { terrainId, debut, joueurIdeal, description } = parsed.data;
 
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   const row = {
     id: crypto.randomUUID(),
     terrainId,
@@ -63,7 +63,7 @@ seances.post("/", requireJoueur, async (c) => {
 /** S'inscrire à une séance (jamais refusé : la jauge est indicative). */
 seances.post("/:id/inscription", requireJoueur, async (c) => {
   const seanceId = c.req.param("id");
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   const existe = await db
     .select()
     .from(schema.inscription)

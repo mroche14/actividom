@@ -26,7 +26,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P2 — API domaine cœur
 
 - [x] **P2.1** Terrains : `GET /api/terrains`, `POST` (validation zod), tests. _Fait quand :_ créer puis lister un terrain fonctionne ; tests verts.
-- [ ] **P2.2** Séances : `POST` (organisateur inscrit d'office), `GET` à venir + filtre `?lat&lng&km`, tests. _Fait quand :_ création + filtre distance testés verts.
+- [x] **P2.2** Séances : `POST` (organisateur inscrit d'office), `GET` à venir + filtre `?lat&lng&km`, tests. _Fait quand :_ création + filtre distance testés verts.
 - [ ] **P2.3** Inscription : `POST /api/seances/:id/inscription` idempotent (jauge jamais bloquante). _Fait quand :_ double inscription ne crée pas de doublon ; test vert.
 - [ ] **P2.4** Lecture séance détaillée (terrain + liste des inscrits + jauge). _Fait quand :_ endpoint renvoie inscrits + `joueurIdeal` ; test vert.
 
