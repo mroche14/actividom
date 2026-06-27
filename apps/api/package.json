@@ -7,6 +7,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply swe --local",
     "db:migrate:remote": "wrangler d1 migrations apply swe --remote"
@@ -21,6 +22,7 @@
     "@cloudflare/workers-types": "^4.20250101.0",
     "drizzle-kit": "^0.30.0",
     "typescript": "^5.7.3",
+    "vitest": "^4.1.9",
     "wrangler": "^3.99.0"
   }
 }

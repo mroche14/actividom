@@ -1,3 +1,5 @@
+import type { Auth } from "./auth.js";
+
 /** Bindings Cloudflare (déclarés dans wrangler.toml) + secrets. */
 export interface Env {
   DB: D1Database;
@@ -12,5 +14,10 @@ export interface Env {
 
 /** Variables ajoutées au contexte Hono par les middlewares (ex. joueur authentifié). */
 export interface Variables {
+  /**
+   * Instance Better Auth partagée, posée par le middleware racine d'`index.ts`.
+   * Injectable en test pour stuber la frontière `api.getSession` sans réseau ni D1.
+   */
+  auth?: Auth;
   joueurId?: string;
 }

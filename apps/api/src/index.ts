@@ -16,10 +16,20 @@ app.use("*", async (c, next) => {
   })(c, next);
 });
 
+// Pose une instance Better Auth partagée dans le contexte : le handler
+// /api/auth/* et le middleware requireJoueur la réutilisent (une seule source),
+// et les tests peuvent injecter un stub avant requireJoueur.
+app.use("*", async (c, next) => {
+  c.set("auth", createAuth(c.env));
+  await next();
+});
+
 app.get("/health", (c) => c.json({ ok: true, service: "swe-api" }));
 
 // Better Auth gère toutes les routes /api/auth/* (login social, callback, session).
-app.on(["GET", "POST"], "/api/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+app.on(["GET", "POST"], "/api/auth/*", (c) =>
+  (c.get("auth") ?? createAuth(c.env)).handler(c.req.raw),
+);
 
 app.route("/api/terrains", terrains);
 app.route("/api/seances", seances);
