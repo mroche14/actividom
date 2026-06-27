@@ -17,7 +17,7 @@ export const notes = new Hono<{ Bindings: Env; Variables: Variables }>();
 notes.get("/a-noter/:seanceId", requireJoueur, async (c) => {
   const seanceId = c.req.param("seanceId");
   const moi = c.var.joueurId!;
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
 
   const presents = await db
     .select({ joueurId: schema.inscription.joueurId })
@@ -65,7 +65,7 @@ notes.post("/", requireJoueur, async (c) => {
   if (cibleJoueurId === moi)
     return c.json({ error: "On ne se note pas soi-même." }, 400);
 
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
 
   // La présence du rater ET de la cible à la séance est requise.
   const presents = await db

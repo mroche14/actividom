@@ -9,10 +9,19 @@ import {
   calibrationStatut,
   CALIBRATION_THRESHOLD,
 } from "@swe/shared";
-import type { Db } from "../db/index.js";
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import { schema } from "../db/index.js";
 
-export async function recomputeCarte(db: Db, joueurId: string): Promise<void> {
+/**
+ * Type de `db` aligné sur le seam d'injection (`Variables.db`, P2.x) et sur la
+ * convention de `lib/profil.ts` : générique sur le « kind »/résultat, seul le
+ * `schema` est contraint. Il accepte le Drizzle/D1 de prod ET le Drizzle/libsql
+ * in-memory des tests — la route appelle `recomputeCarte` avec le `db` injecté
+ * (`c.get("db") ?? getDb(c.env)`), donc le supertype, et non plus `getDb` direct.
+ */
+type DbSqlite = BaseSQLiteDatabase<any, any, typeof schema>;
+
+export async function recomputeCarte(db: DbSqlite, joueurId: string): Promise<void> {
   const notes = await db
     .select()
     .from(schema.note)

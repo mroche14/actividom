@@ -32,7 +32,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P3 — Notation & calibration
 
-- [ ] **P3.1** `GET /api/notes/a-noter/:seanceId` : présents encore en calibration, non déjà notés par moi. _Fait quand :_ exclut soi-même, les calibrés et les déjà-notés ; test vert.
+- [x] **P3.1** `GET /api/notes/a-noter/:seanceId` : présents encore en calibration, non déjà notés par moi. _Fait quand :_ exclut soi-même, les calibrés et les déjà-notés ; test vert.
 - [ ] **P3.2** `POST /api/notes` : refuse l'auto-note et les non-présents, upsert, recalcule la carte. _Fait quand :_ règles testées + `recomputeCarte` met à jour statut au seuil. Test vert.
 - [ ] **P3.3** Demande de réévaluation : `POST /api/joueurs/me/reevaluation` (repasse `reevaluationDemandee=true`). _Fait quand :_ le joueur redevient « à noter » aux séances suivantes ; test vert.
 - [ ] **P3.4** Carte joueur : `GET /api/joueurs/:id/carte` (axes 0-99, global, fair-play, statut). _Fait quand :_ renvoie la carte calibrée/provisoire ; test vert.
