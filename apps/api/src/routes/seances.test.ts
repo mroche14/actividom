@@ -266,3 +266,126 @@ describe("POST /:id/inscription (idempotent, jauge non bloquante)", () => {
     expect(await res.json()).toEqual({ error: "Non authentifié" });
   });
 });
+
+/**
+ * Lecture séance détaillée (P2.4) : `GET /api/seances/:id`.
+ *
+ * POURQUOI (pour la prochaine itération, sans mon contexte) :
+ * Contrairement à P2.1→P2.3 (où la logique de route PRÉEXISTAIT et P2.x = simple
+ * couverture), l'endpoint de détail N'EXISTAIT PAS : P2.4 l'IMPLÉMENTE — vrai TDD
+ * (ce describe a tourné ROUGE avant le handler : sans route `GET /:id`, Hono
+ * renvoie son 404 par défaut, donc le cas nominal échoue sur 200 et le 404 échoue
+ * sur le corps `{ error: "Séance introuvable" }`). La forme de réponse est FIGÉE
+ * par l'orchestrateur : `{ seance, terrain, inscrits, jauge }`.
+ *
+ * La `jauge` est DÉRIVÉE (jamais stockée) : `{ inscrits: inscrits.length, ideal:
+ * seance.joueurIdeal }` — cohérent avec « la jauge oriente, ne bloque pas » (P2.3).
+ * `inscrits` = jointure `inscription ⋈ joueur` (sur `joueurId`), filtrée par
+ * `seanceId`, ne renvoyant QUE `{ id, pseudo, avatarUrl }` (pas les cartes/notes,
+ * hors-scope P3). Public (pas de `requireJoueur`, comme les autres GET).
+ *
+ * Couverture (= « Fait quand » : l'endpoint renvoie inscrits + `joueurIdeal`) :
+ *   - Nominal : 200 ; `inscrits` contient les joueurs inscrits (id+pseudo, et
+ *     `avatarUrl` quand présent), `seance.joueurIdeal === 10`, `jauge.inscrits ===
+ *     <nb seedé>`, `jauge.ideal === 10`, `terrain.id === <terrainId>` ;
+ *   - 404 : id inconnu ⇒ corps `{ error: "Séance introuvable" }` ;
+ *   - Bonus : séance sans inscrit ⇒ `inscrits: []`, `jauge.inscrits: 0` (la jauge
+ *     reste lisible même vide, et `ideal` peut être `null`).
+ *
+ * On insère la `seance` + les `inscription` DIRECTEMENT via le drizzle de test
+ * (et NON via les endpoints POST) : aucune inscription d'office parasite, donc le
+ * comptage de la jauge est NON ambigu (pattern « seed direct » repris de P2.3).
+ */
+describe("GET /:id (détail séance : terrain + inscrits + jauge)", () => {
+  type DetailSeance = {
+    seance: { id: string; terrainId: string; joueurIdeal: number | null };
+    terrain: { id: string; nom: string };
+    inscrits: Array<{ id: string; pseudo: string; avatarUrl: string | null }>;
+    jauge: { inscrits: number; ideal: number | null };
+  };
+
+  const SEANCE_ID = "s_detail";
+  const J_A = "j_a";
+  const J_B = "j_b";
+
+  /**
+   * Seede J_ORG + terrain t_1 (via `semer`), deux joueurs inscrits (j_a avec
+   * avatar, j_b sans), une séance future `joueurIdeal:10`, puis inscrit j_a et
+   * j_b directement. Renvoie l'id de terrain pour l'assertion `terrain.id`.
+   */
+  async function semerDetail(db: DbDeTest) {
+    const terrainId = await semer(db, TERRAIN_PROCHE); // J_ORG + terrain t_1
+    await db.insert(joueur).values([
+      { id: J_A, pseudo: "Alice", avatarUrl: "https://ex.test/a.png" },
+      { id: J_B, pseudo: "Bob" },
+    ]);
+    await db.insert(seance).values({
+      id: SEANCE_ID,
+      terrainId,
+      organisateurJoueurId: J_ORG,
+      debut: Date.now() + 7 * JOUR_MS,
+      joueurIdeal: 10, // jauge indicative
+    });
+    await db.insert(inscription).values([
+      { id: "i_a", seanceId: SEANCE_ID, joueurId: J_A },
+      { id: "i_b", seanceId: SEANCE_ID, joueurId: J_B },
+    ]);
+    return terrainId;
+  }
+
+  it("renvoie terrain + inscrits + jauge (200) — cœur du « Fait quand »", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semerDetail(db);
+    const app = appAvec(db, authStub(null)); // GET public
+
+    const res = await app.request(`/api/seances/${SEANCE_ID}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as DetailSeance;
+
+    // joueurIdeal renvoyé tel quel sur la séance.
+    expect(body.seance.id).toBe(SEANCE_ID);
+    expect(body.seance.joueurIdeal).toBe(10);
+    // Terrain de la séance via la jointure.
+    expect(body.terrain.id).toBe(terrainId);
+    // Inscrits = j_a + j_b (id + pseudo), avatarUrl propagé quand présent.
+    expect(body.inscrits.map((i) => i.id).sort()).toEqual([J_A, J_B]);
+    const alice = body.inscrits.find((i) => i.id === J_A);
+    expect(alice?.pseudo).toBe("Alice");
+    expect(alice?.avatarUrl).toBe("https://ex.test/a.png");
+    expect(body.inscrits.find((i) => i.id === J_B)?.avatarUrl).toBeNull();
+    // Jauge dérivée : 2 inscrits / idéal 10.
+    expect(body.jauge).toEqual({ inscrits: 2, ideal: 10 });
+  });
+
+  it("id inconnu => 404 { error: 'Séance introuvable' }", async () => {
+    const db = await creerDbDeTest();
+    await semerDetail(db);
+    const res = await app404(db);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Séance introuvable" });
+  });
+
+  it("séance sans inscrit => inscrits: [] et jauge.inscrits: 0", async () => {
+    const db = await creerDbDeTest();
+    const terrainId = await semer(db, TERRAIN_PROCHE); // J_ORG + terrain, AUCUN inscrit
+    await db.insert(seance).values({
+      id: "s_vide",
+      terrainId,
+      organisateurJoueurId: J_ORG,
+      debut: Date.now() + 7 * JOUR_MS,
+      // joueurIdeal omis => null
+    });
+    const app = appAvec(db, authStub(null));
+
+    const res = await app.request("/api/seances/s_vide");
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as DetailSeance;
+    expect(body.inscrits).toEqual([]);
+    expect(body.jauge).toEqual({ inscrits: 0, ideal: null });
+  });
+
+  /** Requête sur un id absent (la base reste seedée pour prouver que c'est l'id, pas la base, qui manque). */
+  function app404(db: DbDeTest) {
+    return appAvec(db, authStub(null)).request("/api/seances/inconnu");
+  }
+});

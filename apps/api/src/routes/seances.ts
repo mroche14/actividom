@@ -33,6 +33,42 @@ seances.get("/", async (c) => {
   return c.json(rows);
 });
 
+/**
+ * Détail d'une séance : terrain + liste des inscrits + jauge. PUBLIC (comme les
+ * autres GET). La jauge est DÉRIVÉE (jamais stockée) : `{ inscrits: <count>,
+ * ideal: seance.joueurIdeal }` — indicative, jamais bloquante (cf. P2.3).
+ */
+seances.get("/:id", async (c) => {
+  const id = c.req.param("id");
+  const db = c.get("db") ?? getDb(c.env);
+
+  const [row] = await db
+    .select({ seance: schema.seance, terrain: schema.terrain })
+    .from(schema.seance)
+    .innerJoin(schema.terrain, eq(schema.seance.terrainId, schema.terrain.id))
+    .where(eq(schema.seance.id, id));
+  if (!row) return c.json({ error: "Séance introuvable" }, 404);
+
+  // Inscrits = jointure inscription ⋈ joueur ; on n'expose que id/pseudo/avatar
+  // (pas les cartes/notes — hors-scope P3).
+  const inscrits = await db
+    .select({
+      id: schema.joueur.id,
+      pseudo: schema.joueur.pseudo,
+      avatarUrl: schema.joueur.avatarUrl,
+    })
+    .from(schema.inscription)
+    .innerJoin(schema.joueur, eq(schema.inscription.joueurId, schema.joueur.id))
+    .where(eq(schema.inscription.seanceId, id));
+
+  return c.json({
+    seance: row.seance,
+    terrain: row.terrain,
+    inscrits,
+    jauge: { inscrits: inscrits.length, ideal: row.seance.joueurIdeal },
+  });
+});
+
 seances.post("/", requireJoueur, async (c) => {
   const parsed = createSeanceSchema.safeParse(await c.req.json());
   if (!parsed.success) return c.json({ error: parsed.error.flatten() }, 400);
