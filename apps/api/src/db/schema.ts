@@ -8,6 +8,13 @@
  */
 import { sqliteTable, text, integer, real, unique } from "drizzle-orm/sqlite-core";
 
+// Tables d'authentification gérées par Better Auth (user/session/account/
+// verification). Ré-exportées ici pour que drizzle-kit (qui ne lit que
+// drizzle.config.ts → ce fichier) et `getDb` les voient. Import SANS extension :
+// le loader CJS de drizzle-kit ne sait pas réécrire `.js`→`.ts` pour cet import
+// imbriqué (moduleResolution "Bundler" rend l'extension optionnelle côté tsc).
+export * from "./auth-schema";
+
 const now = () => Date.now();
 
 // --- Joueur & Carte --------------------------------------------------------
