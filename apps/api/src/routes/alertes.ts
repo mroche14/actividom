@@ -8,7 +8,7 @@ import type { Env, Variables } from "../types.js";
 export const alertes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 alertes.get("/", requireJoueur, async (c) => {
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   return c.json(
     await db
       .select()
@@ -25,7 +25,7 @@ alertes.post("/", requireJoueur, async (c) => {
   // « X minutes » → rayon km (proxy gratuit, CONTEXT.md › Rayon de trajet).
   const rayon = rayonKm ?? (rayonMinutes ? rayonKmFromMinutes(rayonMinutes) : null);
 
-  const db = getDb(c.env);
+  const db = c.get("db") ?? getDb(c.env);
   const row = {
     id: crypto.randomUUID(),
     joueurId: c.var.joueurId!,
