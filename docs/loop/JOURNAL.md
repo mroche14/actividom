@@ -18,3 +18,19 @@
   - `GOOGLE_CLIENT_ID/SECRET` encore vides → P1.4 (UI login) reste `[blocked]` tant qu'ils ne sont pas fournis ; tout le reste avance.
   - Base D1 créée mais **pas encore migrée en remote** (les tables Better Auth n'existent pas encore) → P9.1 fera `db:migrate:remote` après P1.1.
   - wrangler 3.114 (v4 disponible) — OK pour l'instant.
+
+## 2026-06-27 — Itération 2 (P0.5)
+- **Quoi :** Mise en place du runner **Vitest 4** (gratuit/OSS) + premier test du domaine.
+  - `vitest` ajouté en devDependency à la **racine** et dans **`@swe/shared`** (lockfile mis à jour).
+  - Config **racine** `vitest.config.ts` : `test.projects: ["packages/*"]` (agrège chaque paquet en projet).
+  - Config **par paquet** `packages/shared/vitest.config.ts` (`name:"shared"`, `include:["src/**/*.test.ts"]`).
+  - Scripts `"test": "vitest run"` ajoutés à la racine **et** dans `@swe/shared`.
+  - Test TDD `packages/shared/src/domain.test.ts` sur `noteGlobale` (cas 5×5→99, 5×3→59, fair-play ignoré).
+  - Barrière verte : `pnpm -r typecheck` OK (4/5 projets) **et** `pnpm -r test` OK (1 fichier, **3 tests**).
+- **Pourquoi :** Le « Fait quand » de P0.5 est littéralement `pnpm -r test` au vert. `pnpm -r` lance le script `test` de **chaque paquet** → il faut que `@swe/shared` expose `test`. La consigne demande aussi un **runner à la racine** (config + script `test` racine) pour `pnpm test` global. On verrouille `noteGlobale` tôt car c'est la règle la plus visible (le gros chiffre de la carte) : toute régression du barème cassera le test.
+- **Appris / pièges :**
+  - **Vitest 4 a supprimé `vitest.workspace.ts`** → la définition multi-projets passe par `test.projects` dans `vitest.config.ts`.
+  - **`projects: ["packages/*"]` n'inclut un dossier que s'il contient SA propre config Vitest.** Un glob vers un dossier nu → erreur « No projects were found ». D'où la **config par paquet** (`packages/shared/vitest.config.ts`).
+  - **Vitest remonte chercher une config** : sans config locale dans `packages/shared`, un `vitest run` lancé depuis ce dossier charge la config **racine** (root = racine du dépôt) et exécuterait les tests de TOUT le dépôt. La config locale **borne** la découverte au paquet → `pnpm -r test` reste correctement isolé par paquet. C'est le pattern à reprendre pour chaque futur paquet testé (api, web…).
+  - **Imports en `.js` côté ESM** (`from "./domain.js"`) : Vite/Vitest résout bien `.js`→`.ts`, cohérent avec la convention du dépôt (`verbatimModuleSyntax`, moduleResolution `Bundler`).
+  - Le fichier de test est sous `src/`, donc **typecheck par `tsc`** (include `["src"]`) : les types de `vitest` (devDep) couvrent `describe/it/expect`. Les `vitest.config.ts` sont hors `src/`, non typecheckés (normal).

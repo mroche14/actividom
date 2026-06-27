@@ -12,7 +12,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 - [x] **P0.2** Domaine partagé (`@swe/shared`) : axes, calibration, géo, schémas zod. _(fait au scaffold)_
 - [x] **P0.3** Modèle Drizzle (12 tables) + migration générée. _(fait au scaffold)_
 - [x] **P0.4** Init git + premier commit de l'état actuel. _Fait quand :_ `git log` montre ≥1 commit et `git status` est propre.
-- [ ] **P0.5** Runner de tests **Vitest** à la racine + 1 test trivial dans `@swe/shared` (ex. `noteGlobale`). _Fait quand :_ `pnpm -r test` passe au vert.
+- [x] **P0.5** Runner de tests **Vitest** à la racine + 1 test trivial dans `@swe/shared` (ex. `noteGlobale`). _Fait quand :_ `pnpm -r test` passe au vert.
 - [ ] **P0.6** Tests unitaires du domaine : `to99`, `noteGlobale`, `calibrationStatut`, `haversineKm`, `rayonKmFromMinutes`. _Fait quand :_ ces 5 fonctions ont des tests verts couvrant cas limites.
 - [ ] **P0.7** CI GitHub Actions (typecheck + test) sur push. _Fait quand :_ workflow présent et valide (`act` ou lint YAML OK).
 
