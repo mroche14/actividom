@@ -52,7 +52,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P6 — Front (UX)
 
-- [ ] **P6.1** Routing + structure de pages (liste, détail séance, créer séance, créer terrain, profil/carte, réglages alertes). _Fait quand :_ navigation fonctionnelle entre toutes les pages.
+- [x] **P6.1** Routing + structure de pages (liste, détail séance, créer séance, créer terrain, profil/carte, réglages alertes). _Fait (it. 25) :_ `react-router-dom` v7 ; `App.tsx` = table de routes (`Layout` + `<Outlet/>`, navigation sur toutes les pages) ; 7 pages-coquilles dans `apps/web/src/pages/` (`/`, `/seances/:id`, `/seances/nouvelle`, `/terrains/nouveau`, `/profil`, `/alertes`, 404). 1er harnais de test front (vitest + jsdom + RTL) ⇒ `apps/web/src/App.test.tsx` prouve la navigation vers TOUTES les pages (MapView mocké). Coquilles à remplir en P6.2→P6.6.
 - [ ] **P6.2** Liste & détail des séances (jauge, éclairage, distance). _Fait quand :_ données réelles affichées depuis l'API.
 - [ ] **P6.3** Créer une séance / un terrain (formulaires validés par les schémas zod partagés). _Fait quand :_ création end-to-end depuis l'UI.
 - [ ] **P6.4** **Écran de fin de séance** : notation des présents en calibration (5 axes + fair-play). _Fait quand :_ noter mène à une carte mise à jour ; flux testé.
