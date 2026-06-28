@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
+import { to99 } from "@swe/shared";
 import { joueurs } from "./joueurs.js";
 import { notes } from "./notes.js";
 import { creerDbDeTest } from "../test/db.js";
@@ -103,6 +104,9 @@ describe("POST /api/joueurs/me/reevaluation (remet à calibrer + flag de rééva
     const c = await lireCarte(db, J_ME);
     expect(c?.reevaluationDemandee).toBe(true);
     expect(c?.statut).toBe("en_calibration");
+    // P3.5 : la réévaluation borne le nouveau cycle de calibration (`reevalueLe`).
+    expect(c?.reevalueLe).toBeTypeOf("number");
+    expect(c?.reevalueLe).toBeGreaterThan(0);
   });
 
   it("redevient « à noter » aux séances suivantes (le Fait quand)", async () => {
@@ -158,6 +162,7 @@ describe("POST /api/joueurs/me/reevaluation (remet à calibrer + flag de rééva
     expect(c).toBeDefined();
     expect(c?.reevaluationDemandee).toBe(true);
     expect(c?.statut).toBe("en_calibration");
+    expect(c?.reevalueLe).toBeGreaterThan(0); // P3.5 : cycle borné même sans carte préalable
   });
 
   it("sans session => 401 (requireJoueur)", async () => {
@@ -279,5 +284,128 @@ describe("GET /api/joueurs/:id/carte (carte calibrée ou provisoire)", () => {
     const res = await lireCarteApi(db, "inconnu");
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "Joueur introuvable" });
+  });
+});
+
+/**
+ * Test d'intégration de BOUT EN BOUT du cycle de réévaluation (P3.5), via l'API
+ * réelle (`POST /api/joueurs/me/reevaluation` → `POST /api/notes` → `recomputeCarte`
+ * → `GET /api/notes/a-noter`), sur la même base. Il prouve que `reevalueLe` posé
+ * par l'endpoint FLUE bien jusqu'au scoping de `recomputeCarte`, et que l'état
+ * « à noter » suit le cycle.
+ *
+ * DÉTERMINISME : ici `note.createdAt` et `carte.reevalueLe` viennent de `Date.now()`
+ * (au cœur de l'API, pas pilotables par paramètre). On fixe donc l'horloge avec
+ * `vi.useFakeTimers({ toFake: ["Date"] })` — on ne fake QUE `Date` (les timers/IO
+ * de libsql restent réels, donc les `await db…` ne se bloquent pas) — et on avance
+ * le temps entre les phases pour que la frontière `createdAt >= reevalueLe` soit
+ * franche : cycle 0 à T=1000, réévaluation à T=2000, cycle 1 à T=3000/4000.
+ */
+const J_CIBLE = "cible";
+const J_R1 = "r1";
+const J_R2 = "r2";
+const J_R3 = "r3";
+const J_OBS = "r_obs"; // observateur inscrit qui ne note jamais (sonde « a-noter »)
+const S_A = "s_a"; // séance du cycle 0
+const S_B = "s_b"; // séance du cycle 1 (après réévaluation)
+
+/** Corps `createNoteSchema` valide : 5 axes imbriqués + fairPlay, tous à `v` (1..5). */
+function corpsNote(seanceId: string, cibleJoueurId: string, v: number) {
+  return {
+    seanceId,
+    cibleJoueurId,
+    axes: { vitesse: v, technique: v, passe: v, defense: v, physique: v },
+    fairPlay: v,
+  };
+}
+
+/** POST une note sous l'identité de `raterId`, sur le `db` partagé. */
+function posterNote(db: DbDeTest, raterId: string, corps: unknown) {
+  return appAvec(db, authStub({ user: { id: raterId } })).request("/api/notes", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+}
+
+/** Vrai si `a-noter` (séance `s`, sous l'identité `obs`) contient la cible. */
+async function cibleEstANoter(db: DbDeTest, obs: string, s: string) {
+  const res = await aNoter(db, obs, s);
+  const ids = ((await res.json()) as Array<{ id: string }>).map((r) => r.id);
+  return ids.includes(J_CIBLE);
+}
+
+/** Seede cible + 3 raters + 1 observateur, un terrain et 2 séances ; tous inscrits aux deux. */
+async function semerDeuxSeances(db: DbDeTest) {
+  await db
+    .insert(joueur)
+    .values([J_CIBLE, J_R1, J_R2, J_R3, J_OBS].map((id) => ({ id, pseudo: id })));
+  await db.insert(terrain).values({ id: "t_1", nom: "Terrain", lat: 16.24, lng: -61.53 });
+  await db.insert(seance).values([
+    { id: S_A, terrainId: "t_1", organisateurJoueurId: J_R1, debut: Date.now() },
+    { id: S_B, terrainId: "t_1", organisateurJoueurId: J_R1, debut: Date.now() + JOUR_MS },
+  ]);
+  const inscriptions = [S_A, S_B].flatMap((s) =>
+    [J_CIBLE, J_R1, J_R2, J_R3, J_OBS].map((joueurId, i) => ({
+      id: `i_${s}_${i}`,
+      seanceId: s,
+      joueurId,
+    })),
+  );
+  await db.insert(inscription).values(inscriptions);
+}
+
+describe("Cycle de réévaluation de bout en bout (scoping recomputeCarte + purge + a-noter)", () => {
+  it("seules les notes du nouveau cycle comptent ; le flag se purge à la recalibration", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(1000);
+      const db = await creerDbDeTest();
+      await semerDeuxSeances(db);
+
+      // --- Cycle 0 : 3 raters notent la cible à 2 (séance A) ⇒ calibrée (global 40).
+      for (const r of [J_R1, J_R2, J_R3]) {
+        expect((await posterNote(db, r, corpsNote(S_A, J_CIBLE, 2))).status).toBe(201);
+      }
+      const c0 = await lireCarte(db, J_CIBLE);
+      expect(c0?.statut).toBe("calibree");
+      expect(c0?.noteGlobale).toBe(to99(2)); // 40
+      expect(c0?.reevaluationDemandee).toBe(false);
+
+      // --- Réévaluation (la cible se fait réévaluer) ⇒ reevalueLe=2000, à noter de nouveau.
+      vi.setSystemTime(2000);
+      expect((await demanderReevaluation(db, J_CIBLE)).status).toBe(200);
+      const cr = await lireCarte(db, J_CIBLE);
+      expect(cr?.reevalueLe).toBe(2000);
+      expect(cr?.reevaluationDemandee).toBe(true);
+      expect(cr?.statut).toBe("en_calibration");
+      // a-noter : l'observateur revoit la cible après réévaluation.
+      expect(await cibleEstANoter(db, J_OBS, S_B)).toBe(true);
+
+      // --- Cycle 1 : 1 rater note à 5 (séance B) ⇒ 1 rater DU CYCLE ⇒ encore en calibration.
+      vi.setSystemTime(3000);
+      expect((await posterNote(db, J_R1, corpsNote(S_B, J_CIBLE, 5))).status).toBe(201);
+      const c1 = await lireCarte(db, J_CIBLE);
+      expect(c1?.nbNotes).toBe(1); // les 3 anciennes notes (cycle 0) sont ignorées
+      expect(c1?.statut).toBe("en_calibration");
+      expect(c1?.reevaluationDemandee).toBe(true); // flag NON purgé
+      expect(c1?.noteGlobale).toBe(to99(5)); // 99 — valeurs du nouveau cycle (distinct de 40)
+      expect(await cibleEstANoter(db, J_OBS, S_B)).toBe(true); // toujours à noter
+
+      // --- Cycle 1 complété : 2 raters de plus ⇒ 3 raters du cycle ⇒ recalibrée + purge.
+      vi.setSystemTime(4000);
+      for (const r of [J_R2, J_R3]) {
+        expect((await posterNote(db, r, corpsNote(S_B, J_CIBLE, 5))).status).toBe(201);
+      }
+      const c2 = await lireCarte(db, J_CIBLE);
+      expect(c2?.nbNotes).toBe(3); // 3 raters DU CYCLE (et non 6 notes au total)
+      expect(c2?.statut).toBe("calibree");
+      expect(c2?.reevaluationDemandee).toBe(false); // FLAG PURGÉ à la recalibration
+      expect(c2?.noteGlobale).toBe(to99(5)); // 99 — remplace l'ancienne calibration (40)
+      // a-noter : la cible recalibrée (reev purgé) SORT de « à noter ».
+      expect(await cibleEstANoter(db, J_OBS, S_B)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

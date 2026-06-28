@@ -1,0 +1,1 @@
+ALTER TABLE `carte` ADD `reevalue_le` integer;

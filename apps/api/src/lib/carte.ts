@@ -22,11 +22,33 @@ import { schema } from "../db/index.js";
 type DbSqlite = BaseSQLiteDatabase<any, any, typeof schema>;
 
 export async function recomputeCarte(db: DbSqlite, joueurId: string): Promise<void> {
-  const notes = await db
+  // Cycle courant : on lit d'abord la carte existante pour récupérer `reevalueLe`
+  // — l'instant de la dernière demande de réévaluation. Après une réévaluation, la
+  // nouvelle calibration doit REMPLACER l'ancienne (CONTEXT.md › Réévaluation) :
+  // seules les notes du cycle courant (postérieures à `reevalueLe`) comptent ; les
+  // anciennes restent en base (historique visible) mais ne pèsent plus.
+  const [carteExistante] = await db
+    .select({ reevalueLe: schema.carte.reevalueLe })
+    .from(schema.carte)
+    .where(eq(schema.carte.joueurId, joueurId));
+  const reevalueLe = carteExistante?.reevalueLe ?? null;
+
+  const toutes = await db
     .select()
     .from(schema.note)
     .where(eq(schema.note.cibleJoueurId, joueurId));
 
+  // Scope au cycle : si une réévaluation a eu lieu, on ignore les notes
+  // antérieures (`createdAt < reevalueLe`). Sinon (jamais réévalué), TOUTES les
+  // notes comptent — rétro-compatibilité stricte avec le comportement d'origine.
+  const notes =
+    reevalueLe == null ? toutes : toutes.filter((n) => n.createdAt >= reevalueLe);
+
+  // Sous-ensemble vide : soit jamais noté, soit réévaluation toute fraîche (0 note
+  // du nouveau cycle). On NE réécrit PAS brutalement la carte affichée — l'endpoint
+  // de réévaluation a déjà posé statut=en_calibration + reev=true ; la carte garde
+  // ses dernières valeurs (historique visible) en attendant les premières notes du
+  // cycle. `return` tôt, comme le comportement « 0 note » d'origine.
   if (notes.length === 0) return;
 
   // Moyenne par axe (échelle 1..5), puis conversion 0..99 pour la carte.
@@ -42,7 +64,7 @@ export async function recomputeCarte(db: DbSqlite, joueurId: string): Promise<vo
     AXE_KEYS.reduce((s, k) => s + axes99[k], 0) / AXE_KEYS.length,
   );
 
-  // Un « rater » distinct compte pour la calibration (seuil ~3).
+  // Un « rater » distinct compte pour la calibration (seuil ~3), sur le cycle courant.
   const nbRaters = new Set(notes.map((n) => n.raterJoueurId)).size;
   const statut = calibrationStatut(nbRaters);
 
@@ -66,6 +88,12 @@ export async function recomputeCarte(db: DbSqlite, joueurId: string): Promise<vo
         noteGlobale,
         nbNotes: nbRaters,
         statut,
+        // Purge du flag à la RECALIBRATION : dès que le seuil est réatteint dans le
+        // cycle courant (statut "calibree"), la réévaluation est satisfaite → on
+        // lève `reevaluationDemandee` pour que la cible sorte de « à noter ». Sinon
+        // (encore en calibration) on le laisse tel quel. Auparavant le `set` ne
+        // touchait JAMAIS ce flag → un joueur réévalué restait « à noter » indéfiniment.
+        ...(statut === "calibree" ? { reevaluationDemandee: false } : {}),
         updatedAt: Date.now(),
       },
     });

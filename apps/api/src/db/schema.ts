@@ -48,6 +48,12 @@ export const carte = sqliteTable("carte", {
   reevaluationDemandee: integer("reevaluation_demandee", { mode: "boolean" })
     .notNull()
     .default(false),
+  // Instant (ms) de la DERNIÈRE demande de réévaluation (null = jamais réévalué).
+  // Borne le « cycle courant » : `recomputeCarte` n'agrège que les notes
+  // postérieures (les anciennes restent en base = historique, mais ne comptent
+  // plus → la nouvelle calibration remplace l'ancienne, CONTEXT.md › Réévaluation).
+  // Colonne NULLABLE et sans défaut ⇒ migration additive et sûre.
+  reevalueLe: integer("reevalue_le"),
   updatedAt: integer("updated_at").notNull().$defaultFn(now),
 });
 

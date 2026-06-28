@@ -56,17 +56,33 @@ function carteProvisoire(joueurId: string) {
  * UPSERT sur la PK `carte.joueurId` : un joueur jamais noté n'a pas encore de
  * ligne `carte` — l'`insert` la crée ; sinon l'`onConflictDoUpdate` lève le flag
  * et remet le statut, sans planter.
+ *
+ * `reevalueLe = maintenant` borne le « cycle courant » de calibration : à partir
+ * de cet instant, `recomputeCarte` n'agrège plus que les notes postérieures, donc
+ * la nouvelle calibration REMPLACE l'ancienne (CONTEXT.md › Réévaluation) — les
+ * notes antérieures restent en base (historique) mais ne pèsent plus.
  */
 joueurs.post("/me/reevaluation", requireJoueur, async (c) => {
   const moi = c.var.joueurId!;
   const db = c.get("db") ?? getDb(c.env);
+  const maintenant = Date.now();
 
   await db
     .insert(schema.carte)
-    .values({ joueurId: moi, statut: "en_calibration", reevaluationDemandee: true })
+    .values({
+      joueurId: moi,
+      statut: "en_calibration",
+      reevaluationDemandee: true,
+      reevalueLe: maintenant,
+    })
     .onConflictDoUpdate({
       target: schema.carte.joueurId,
-      set: { reevaluationDemandee: true, statut: "en_calibration", updatedAt: Date.now() },
+      set: {
+        reevaluationDemandee: true,
+        statut: "en_calibration",
+        reevalueLe: maintenant,
+        updatedAt: maintenant,
+      },
     });
 
   return c.json({ ok: true });

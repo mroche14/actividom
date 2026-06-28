@@ -15,6 +15,13 @@
       "when": 1782590395690,
       "tag": "0001_tough_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1782657086256,
+      "tag": "0002_colossal_mole_man",
+      "breakpoints": true
     }
   ]
 }
