@@ -125,12 +125,12 @@ export function ProfilPage() {
 
   if (!moi) {
     return (
-      <section className="page">
+      <section className="page profil">
         <h1>Mon profil</h1>
-        <div className="vide">
+        <div className="vide profil__vide">
           <span className="vide__emoji" aria-hidden="true">🪪</span>
           <strong>Connecte-toi pour voir ta carte</strong>
-          <span>Ta carte joueur et tes stats t'attendent.</span>
+          <span>Ta carte joueur façon FIFA et tes 5 axes t'attendent.</span>
           <Link className="bouton" to="/connexion">
             Se connecter
           </Link>
@@ -160,21 +160,40 @@ export function ProfilPage() {
     physique: carte.physique ?? 0,
   };
 
+  const calibree = carte.statut === "calibree";
+
   return (
-    <section className="page">
+    <section className="page profil">
       <h1>Mon profil</h1>
 
-      <PlayerCard
-        pseudo={moi.name ?? "Joueur"}
-        noteGlobale={carte.noteGlobale ?? 0}
-        axes={axes}
-        fairPlay={carte.fairPlay ?? undefined}
-        enCalibration={carte.statut === "en_calibration"}
-      />
+      <div className="profil__scene">
+        <PlayerCard
+          pseudo={moi.name ?? "Joueur"}
+          noteGlobale={carte.noteGlobale ?? 0}
+          axes={axes}
+          fairPlay={carte.fairPlay ?? undefined}
+          enCalibration={carte.statut === "en_calibration"}
+        />
+      </div>
 
-      {carte.nbNotes === 0 && (
-        <p className="hint">Carte provisoire — pas encore de note de tes pairs.</p>
-      )}
+      <div className="profil__statut">
+        <span
+          className={
+            "profil__badge " +
+            (calibree ? "profil__badge--calibree" : "profil__badge--provisoire")
+          }
+        >
+          <span className="profil__badge-pastille" aria-hidden="true">
+            {calibree ? "☀" : "◷"}
+          </span>
+          {calibree ? "Carte calibrée" : "Carte provisoire"}
+        </span>
+        {!calibree && carte.nbNotes === 0 && (
+          <p className="profil__statut-note">
+            Pas encore de note de tes pairs — joue une séance et fais-toi noter.
+          </p>
+        )}
+      </div>
 
       {message && (
         <p className="succes" role="status">{message}</p>
@@ -183,15 +202,20 @@ export function ProfilPage() {
         <p className="erreur" role="alert">{erreur}</p>
       )}
 
-      {carte.statut === "calibree" && (
-        <button
-          type="button"
-          className="bouton-secondaire"
-          onClick={demanderReevaluation}
-          disabled={reevaluationEnCours}
-        >
-          Me faire réévaluer
-        </button>
+      {calibree && (
+        <div className="profil__reeval">
+          <button
+            type="button"
+            className="bouton-secondaire"
+            onClick={demanderReevaluation}
+            disabled={reevaluationEnCours}
+          >
+            Me faire réévaluer
+          </button>
+          <p className="profil__reeval-note">
+            Remet ta carte à calibrer ; tes prochaines séances te re-notent.
+          </p>
+        </div>
       )}
     </section>
   );

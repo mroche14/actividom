@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   AXES,
@@ -24,6 +24,21 @@ function notesParDefaut(): Notes {
   };
 }
 
+/** Position du remplissage du curseur (0 → 100 %) pour une valeur 1..5. */
+function remplissage(valeur: number): string {
+  return `${((valeur - RATING_MIN) / (RATING_MAX - RATING_MIN)) * 100}%`;
+}
+
+/** Initiales (1–2 lettres) pour l'avatar de repli sans photo. */
+function initiales(pseudo: string): string {
+  return pseudo
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((m) => m[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 /**
  * Écran de fin de séance (route `/seances/:id/noter`) : noter les présents
  * encore « en calibration ». `GET /api/notes/a-noter/:id` liste les cibles que
@@ -36,6 +51,9 @@ function notesParDefaut(): Notes {
  * Le Worker recalcule alors la carte de la cible (chaîne « noter → carte mise à
  * jour », prouvée en P3.2). Le POST exige une session : sans login (P1.4) il
  * renvoie 401, géré ici par un message clair (e2e authentifié réel = P6.7).
+ *
+ * Au succès, la card de la cible se transforme en confirmation (« carte mise à
+ * jour ») puis s'efface en douceur avant d'être retirée de la liste.
  */
 export function NotationPage() {
   const { id: seanceId } = useParams();
@@ -44,6 +62,9 @@ export function NotationPage() {
   const [notes, setNotes] = useState<Record<string, Notes>>({});
   const [erreurs, setErreurs] = useState<Record<string, string[]>>({});
   const [succes, setSucces] = useState<string | null>(null);
+  // Cibles « partantes » : notées, en cours de retrait animé de la liste.
+  const [partants, setPartants] = useState<Set<string>>(new Set());
+  const minuteurs = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => {
     if (!seanceId) return;
@@ -64,6 +85,9 @@ export function NotationPage() {
       annule = true;
     };
   }, [seanceId]);
+
+  // Nettoie les minuteurs de retrait si la page se démonte avant la fin de l'anim.
+  useEffect(() => () => minuteurs.current.forEach(clearTimeout), []);
 
   function reglerAxe(cibleId: string, axe: AxeKey, valeur: number) {
     setNotes((prev) => {
@@ -102,9 +126,19 @@ export function NotationPage() {
     try {
       await api.post("/api/notes", parsed.data);
       // Note enregistrée : sa carte vient d'être recalculée côté Worker. On
-      // retire la cible de la liste « à noter » et on confirme la mise à jour.
-      setCibles((prev) => (prev ?? []).filter((c) => c.id !== cible.id));
+      // confirme la mise à jour, on bascule la card en « partante » (retrait
+      // animé : son bouton disparaît aussitôt), puis on la retire de la liste.
       setSucces(`Note enregistrée — carte de ${cible.pseudo} mise à jour.`);
+      setPartants((prev) => new Set(prev).add(cible.id));
+      const t = setTimeout(() => {
+        setCibles((prev) => (prev ?? []).filter((c) => c.id !== cible.id));
+        setPartants((prev) => {
+          const s = new Set(prev);
+          s.delete(cible.id);
+          return s;
+        });
+      }, 420);
+      minuteurs.current.push(t);
     } catch (err) {
       const msg =
         err instanceof Error && err.message.includes("401")
@@ -118,7 +152,9 @@ export function NotationPage() {
 
   const retour = (
     <p>
-      <Link to={`/seances/${seanceId}`}>← Retour à la séance</Link>
+      <Link className="lien-retour" to={`/seances/${seanceId}`}>
+        ← Retour à la séance
+      </Link>
     </p>
   );
 
@@ -154,28 +190,45 @@ export function NotationPage() {
       )}
 
       {cibles.length === 0 ? (
-        <p className="hint">Personne à noter — tous les présents sont calibrés.</p>
+        <div className="vide">
+          <span className="vide__emoji" aria-hidden="true">⚽</span>
+          <strong>Personne à noter</strong>
+          <span>Tout le monde est calibré — beau match !</span>
+        </div>
       ) : (
         <ul className="notation">
           {cibles.map((cible) => {
+            if (partants.has(cible.id)) {
+              return (
+                <li key={cible.id} className="notation__partie" aria-hidden="true">
+                  <span className="notation__partie-check">✓</span>
+                  Carte mise à jour
+                </li>
+              );
+            }
             const n = notes[cible.id] ?? notesParDefaut();
             const erreursCible = erreurs[cible.id] ?? [];
             return (
-              <li key={cible.id} className="block">
+              <li key={cible.id} className="notation__li">
                 <form className="notation__carte" onSubmit={(e) => soumettre(e, cible)}>
                   <fieldset className="notation__fieldset">
                     <legend className="notation__joueur">
-                      {cible.avatarUrl && (
+                      {cible.avatarUrl ? (
                         <img src={cible.avatarUrl} alt="" className="notation__avatar" />
+                      ) : (
+                        <span className="notation__avatar notation__avatar--initiales" aria-hidden="true">
+                          {initiales(cible.pseudo)}
+                        </span>
                       )}
-                      {cible.pseudo}
+                      <span className="notation__pseudo">{cible.pseudo}</span>
                     </legend>
 
                     <div className="notation__axes">
                       {AXES.map((axe) => {
                         const champId = `axe-${cible.id}-${axe.key}`;
+                        const valeur = n.axes[axe.key];
                         return (
-                          <div className="champ" key={axe.key}>
+                          <div className="notation__champ" key={axe.key}>
                             <label htmlFor={champId}>{axe.label}</label>
                             <span className="notation__curseur">
                               <input
@@ -183,31 +236,39 @@ export function NotationPage() {
                                 type="range"
                                 min={RATING_MIN}
                                 max={RATING_MAX}
-                                value={n.axes[axe.key]}
+                                value={valeur}
+                                style={{ "--remplissage": remplissage(valeur) } as CSSProperties}
                                 onChange={(e) =>
                                   reglerAxe(cible.id, axe.key, Number(e.target.value))
                                 }
                               />
-                              <span className="notation__val">{n.axes[axe.key]}</span>
+                              <span className="notation__val">{valeur}</span>
                             </span>
                           </div>
                         );
                       })}
+                    </div>
 
-                      <div className="champ notation__fair">
+                    <div className="notation__fair">
+                      <div className="notation__fair-tete">
+                        <span className="notation__fair-icone" aria-hidden="true">☀</span>
                         <label htmlFor={`fairplay-${cible.id}`}>Fair-play</label>
-                        <span className="notation__curseur">
-                          <input
-                            id={`fairplay-${cible.id}`}
-                            type="range"
-                            min={RATING_MIN}
-                            max={RATING_MAX}
-                            value={n.fairPlay}
-                            onChange={(e) => reglerFairPlay(cible.id, Number(e.target.value))}
-                          />
-                          <span className="notation__val">{n.fairPlay}</span>
+                        <span className="notation__fair-note">
+                          n'entre pas dans la note globale
                         </span>
                       </div>
+                      <span className="notation__curseur notation__curseur--fair">
+                        <input
+                          id={`fairplay-${cible.id}`}
+                          type="range"
+                          min={RATING_MIN}
+                          max={RATING_MAX}
+                          value={n.fairPlay}
+                          style={{ "--remplissage": remplissage(n.fairPlay) } as CSSProperties}
+                          onChange={(e) => reglerFairPlay(cible.id, Number(e.target.value))}
+                        />
+                        <span className="notation__val notation__val--fair">{n.fairPlay}</span>
+                      </span>
                     </div>
 
                     {erreursCible.length > 0 && (
@@ -218,7 +279,9 @@ export function NotationPage() {
                       </ul>
                     )}
 
-                    <button type="submit">Valider la note de {cible.pseudo}</button>
+                    <button type="submit" className="notation__valider">
+                      Valider la note de {cible.pseudo}
+                    </button>
                   </fieldset>
                 </form>
               </li>
