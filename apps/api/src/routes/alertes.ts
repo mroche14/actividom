@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createAlerteSchema, rayonKmFromMinutes } from "@swe/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
@@ -37,4 +37,23 @@ alertes.post("/", requireJoueur, async (c) => {
   };
   await db.insert(schema.alerte).values(row);
   return c.json(row, 201);
+});
+
+alertes.delete("/:id", requireJoueur, async (c) => {
+  const db = c.get("db") ?? getDb(c.env);
+  // Suppression OWNER-ONLY : le filtre `joueurId` au cœur du WHERE garantit qu'on
+  // ne peut effacer QUE sa propre alerte. `returning` ⇒ 0 ligne ⇒ inexistante OU
+  // pas à moi ⇒ 404 (on ne distingue pas les deux : pas de fuite d'existence).
+  const supprimees = await db
+    .delete(schema.alerte)
+    .where(
+      and(
+        eq(schema.alerte.id, c.req.param("id")),
+        eq(schema.alerte.joueurId, c.var.joueurId!),
+      ),
+    )
+    .returning({ id: schema.alerte.id });
+
+  if (supprimees.length === 0) return c.json({ error: "Alerte introuvable" }, 404);
+  return c.json({ ok: true });
 });

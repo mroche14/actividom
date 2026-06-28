@@ -173,3 +173,24 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
   border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700; cursor: pointer;
 }
 .notation__fieldset button:hover { background: var(--vert-clair); }
+
+/* --- Réglages d'alertes (P6.6) --- */
+.champ__libelle { font-weight: 600; font-size: .9rem; color: #cfe6da; }
+/* Bouton « effacer le centre » : style discret (pas la pilule du formulaire). */
+.formulaire button.lien-action {
+  background: none; color: var(--vert-clair); padding: 0; border-radius: 0;
+  font-weight: 600; text-decoration: underline; cursor: pointer;
+}
+.formulaire button.lien-action:hover { background: none; color: var(--vert); }
+.alerte {
+  display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  background: var(--fond-2); border: 1px solid #ffffff1f; border-radius: 10px;
+  padding: .6rem .8rem;
+}
+.alerte__libelle { font-weight: 700; }
+.alerte__zone { color: #9fbfad; font-size: .9rem; }
+.alerte__supprimer {
+  margin-left: auto; background: none; color: #ff9b9b; border: 1px solid #ff9b9b40;
+  border-radius: 999px; padding: .35rem .9rem; font-weight: 700; cursor: pointer;
+}
+.alerte__supprimer:hover { background: #ff9b9b1a; }

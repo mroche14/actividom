@@ -24,6 +24,13 @@ interface MapViewProps {
   seances?: SeanceMarker[];
   /** Appelé au clic sur un pin de séance (sélection éventuelle côté page). */
   onSeanceSelect?: (id: string) => void;
+  /**
+   * Mode « carte de sélection » (P6.6, réglages d'alertes) : si fourni, un clic
+   * SUR LA CARTE (hors pin de séance) remonte les coordonnées choisies comme
+   * centre d'alerte, et un marqueur de centre suit ce point. Absent ⇒ la carte
+   * garde son comportement de lecture seule (rétro-compatible P5.2/P5.3).
+   */
+  onPickCenter?: (centre: { lat: number; lng: number }) => void;
 }
 
 /**
@@ -37,9 +44,11 @@ interface MapViewProps {
  * réactive ; le câblage sur les vraies données (`GET /api/seances`) viendra en
  * P6.2.
  */
-export function MapView({ seances = [], onSeanceSelect }: MapViewProps) {
+export function MapView({ seances = [], onSeanceSelect, onPickCenter }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  // Marqueur de centre (mode sélection) : posé/déplacé au clic, retiré au démontage.
+  const centreMarkerRef = useRef<maplibregl.Marker | null>(null);
   // Dernières séances connues, lues par le handler `load` (qui peut se déclencher
   // après que la prop a changé) et par les mises à jour réactives.
   const seancesRef = useRef<SeanceMarker[]>(seances);
@@ -47,6 +56,10 @@ export function MapView({ seances = [], onSeanceSelect }: MapViewProps) {
   // doit toujours appeler le callback courant.
   const onSeanceSelectRef = useRef(onSeanceSelect);
   onSeanceSelectRef.current = onSeanceSelect;
+  // Idem pour `onPickCenter` : le handler `click` global est posé une fois mais
+  // appelle toujours le callback courant (et n'agit que s'il est défini).
+  const onPickCenterRef = useRef(onPickCenter);
+  onPickCenterRef.current = onPickCenter;
 
   // Montage : crée la carte une fois, pose la couche des séances au `load`.
   useEffect(() => {
@@ -168,6 +181,24 @@ export function MapView({ seances = [], onSeanceSelect }: MapViewProps) {
         onSeanceSelectRef.current?.(props.id);
       });
 
+      // Mode « carte de sélection » (P6.6) : clic SUR LA CARTE ⇒ on remonte le
+      // centre choisi et on (re)pose le marqueur. On ignore les clics qui touchent
+      // un pin de séance (gérés ci-dessus) pour ne pas confondre les deux gestes.
+      map.on("click", (e) => {
+        if (!onPickCenterRef.current) return;
+        const surSeance = map.queryRenderedFeatures(e.point, {
+          layers: [SEANCES_LAYER],
+        });
+        if (surSeance.length > 0) return;
+
+        const { lat, lng } = e.lngLat;
+        if (!centreMarkerRef.current) {
+          centreMarkerRef.current = new maplibregl.Marker({ color: "#2563eb" });
+        }
+        centreMarkerRef.current.setLngLat([lng, lat]).addTo(map);
+        onPickCenterRef.current({ lat, lng });
+      });
+
       // Cadre initial sur les séances présentes (preuve de géolocalisation).
       fitBoundsToSeances(map, seancesRef.current);
     });
@@ -179,6 +210,8 @@ export function MapView({ seances = [], onSeanceSelect }: MapViewProps) {
     return () => {
       resizeObserver.disconnect();
       popup.remove();
+      centreMarkerRef.current?.remove();
+      centreMarkerRef.current = null;
       map.remove();
       mapRef.current = null;
     };

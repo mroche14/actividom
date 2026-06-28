@@ -22,4 +22,18 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const api = { get, post, BASE };
+/**
+ * DELETE authentifié par cookie de session (`credentials: "include"`). Lève
+ * `Error("API <statut>")` si la réponse n'est pas 2xx (`API 401` sans session,
+ * `API 404` si la ressource n'est pas/plus à nous). Renvoie le JSON de réponse.
+ */
+async function del<T>(path: string): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "DELETE",
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export const api = { get, post, del, BASE };

@@ -170,3 +170,67 @@ describe("GET /api/alertes (ne renvoie que MES alertes)", () => {
     expect(await res.json()).toEqual({ error: "Non authentifié" });
   });
 });
+
+describe("DELETE /api/alertes/:id (suppression OWNER-ONLY)", () => {
+  /** Supprime l'alerte `id` sous l'identité de `joueurId`, sur le `db` partagé. */
+  function supprimerAvec(db: DbDeTest, joueurId: string | null, id: string) {
+    const auth = authStub(joueurId ? { user: { id: joueurId } } : null);
+    return appAvec(db, auth).request(`/api/alertes/${id}`, { method: "DELETE" });
+  }
+
+  it("le propriétaire supprime SON alerte => 200 {ok} et elle disparaît de la base", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: J_1, pseudo: "Moi" });
+    await db.insert(alerte).values({
+      id: "a_1", joueurId: J_1, rayonKm: 10, centreLat: CENTRE.lat, centreLng: CENTRE.lng,
+    });
+
+    const res = await supprimerAvec(db, J_1, "a_1");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+
+    // Cœur du « Fait quand » : la ligne a réellement disparu.
+    expect(await db.select().from(alerte)).toHaveLength(0);
+  });
+
+  it("un AUTRE joueur NE PEUT PAS supprimer mon alerte => 404 et l'alerte SUBSISTE", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values([
+      { id: J_1, pseudo: "Moi" },
+      { id: J_2, pseudo: "Autre" },
+    ]);
+    await db.insert(alerte).values({
+      id: "a_1", joueurId: J_1, rayonKm: 10, centreLat: CENTRE.lat, centreLng: CENTRE.lng,
+    });
+
+    // j_2 tente d'effacer l'alerte de j_1 : refusé (filtre joueurId au WHERE).
+    const res = await supprimerAvec(db, J_2, "a_1");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Alerte introuvable" });
+
+    // Sécurité : la ligne de j_1 est toujours là.
+    const [restante] = await db.select().from(alerte).where(eq(alerte.id, "a_1"));
+    expect(restante?.joueurId).toBe(J_1);
+  });
+
+  it("alerte inexistante => 404 (même message, pas de fuite d'existence)", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: J_1, pseudo: "Moi" });
+
+    const res = await supprimerAvec(db, J_1, "inconnue");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "Alerte introuvable" });
+  });
+
+  it("sans session => 401 (requireJoueur), rien supprimé", async () => {
+    const db = await creerDbDeTest();
+    await db.insert(joueur).values({ id: J_1, pseudo: "Moi" });
+    await db.insert(alerte).values({
+      id: "a_1", joueurId: J_1, rayonKm: 10, centreLat: CENTRE.lat, centreLng: CENTRE.lng,
+    });
+
+    const res = await supprimerAvec(db, null, "a_1");
+    expect(res.status).toBe(401);
+    expect(await db.select().from(alerte)).toHaveLength(1); // intacte
+  });
+});
