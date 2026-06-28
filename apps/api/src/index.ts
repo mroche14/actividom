@@ -18,6 +18,11 @@ app.use("*", async (c, next) => {
   return cors({
     origin: c.env.APP_URL,
     credentials: true,
+    // Tuiles pmtiles lues PAR PLAGES D'OCTETS depuis le front (autre origine que le
+    // Worker en prod, cf. P9.4) : sans `exposeHeaders`, le navigateur RÉCEPTIONNE
+    // bien le corps 206 mais MASQUE ces en-têtes au JS (pmtiles.js en a besoin pour
+    // connaître l'octet de fin / la taille totale). On les expose donc explicitement.
+    exposeHeaders: ["Content-Range", "Content-Length", "Accept-Ranges"],
   })(c, next);
 });
 
