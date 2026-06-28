@@ -48,7 +48,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 - [x] **P5.1** Pipeline tuiles **Protomaps** Guadeloupe → `.pmtiles` sur **R2**, servi par le Worker. _Fait quand :_ une route Worker sert les tuiles depuis R2. (Dépend de l'accès R2.)
 - [x] **P5.2** `MapView` bascule sur le style Protomaps/R2 (au lieu des tuiles de démo). _Fait (it. 23) :_ `MapView` rend la Guadeloupe depuis le `.pmtiles` R2 via le protocole `pmtiles://` (proxy Vite `/tiles`→Worker `--remote` en dev) ; vérifié au navigateur headless (WebGL réel) — terres/mer + libellés FR, requêtes `/tiles/guadeloupe.pmtiles` en 206. Deps : maplibre-gl v5, pmtiles, @protomaps/basemaps. CORS Range cross-origin prod → P9.
-- [ ] **P5.3** Marqueurs de séances sur la carte + modèle glTF léger (ballon) sur les séances actives. _Fait quand :_ les séances à venir apparaissent géolocalisées ; perf OK.
+- [x] **P5.3** Marqueurs de séances sur la carte + modèle glTF léger (ballon) sur les séances actives. _Fait (it. 24) :_ `MapView` accepte une prop `seances` → couche `circle` `session-pins` (source GeoJSON `seances`, `promoteId:"id"`, couleur par statut active=vert / à venir=bleu, rayon au survol via `feature-state`, popup nom+date au clic, `fitBounds`). Vérifié au navigateur headless (WebGL réel) avec **séances mock** (3 coords Guadeloupe) : pins géolocalisés et distincts (Pointe-à-Pitre / Sainte-Anne « active » / Basse-Terre), `queryRenderedFeatures` = 3 pins peints, popup OK, aucune erreur console fatale, perf OK. **Ballon glTF/3D différé → P5.6** (le « Fait quand » est satisfait par les marqueurs ; éviter d'embarquer three.js juste pour un stretch — coût bundle/perf). Câblage `GET /api/seances` = P6.2.
 
 ## P6 — Front (UX)
 
@@ -96,3 +96,4 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P5 — addenda (à arbitrer)
 
 - [x] **P5.5** Générer + uploader le vrai `.pmtiles` Guadeloupe sur R2 (pipeline `scripts/tiles/README.md`). _Fait (it. 22) :_ tuiles uploadées sur R2 (`swe-bucket/guadeloupe.pmtiles`, 19 Mo, extraites du build Protomaps `20260627.pmtiles`, bbox `-61.81,15.83,-60.99,16.52`). Objet confirmé présent (re-download byte-identique). Q2 résolue (token dans `.env`).
+- [ ] **P5.6** Ballon glTF/3D léger (MapLibre custom layer + three.js) sur les séances actives — différé de P5.3 (marqueurs livrés). _Fait quand :_ un ballon 3D apparaît sur une séance active, perf OK.

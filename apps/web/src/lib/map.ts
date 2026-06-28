@@ -1,4 +1,8 @@
-import maplibregl, { type StyleSpecification } from "maplibre-gl";
+import maplibregl, {
+  type StyleSpecification,
+  type ExpressionSpecification,
+} from "maplibre-gl";
+import type { FeatureCollection, Point } from "geojson";
 import { Protocol } from "pmtiles";
 import { layers, namedFlavor } from "@protomaps/basemaps";
 
@@ -93,4 +97,95 @@ export function createMapStyle(): StyleSpecification {
     },
     layers: styledLayers,
   };
+}
+
+// --- Marqueurs de séances (P5.3) ------------------------------------------
+
+/**
+ * Une séance géolocalisée à afficher sur la carte. Forme minimale : une séance
+ * se tient sur un terrain (`lat`/`lng`) à une date (`debut`, epoch ms — comme
+ * `seance.debut` côté API). En P5.3 on l'alimente avec des séances **mock**
+ * (coords Guadeloupe) ; le câblage sur `GET /api/seances` (qui renvoie
+ * `{ seance, terrain }`) viendra en P6.2.
+ */
+export interface SeanceMarker {
+  id: string;
+  nom: string;
+  lat: number;
+  lng: number;
+  debut: number;
+  /** « à venir » par défaut ; « active » = séance en cours (mise en avant). */
+  statut?: "a_venir" | "active";
+}
+
+/** Propriétés portées par chaque feature de la source `seances`. */
+export interface SeanceFeatureProps {
+  id: string;
+  nom: string;
+  debut: number;
+  statut: "a_venir" | "active";
+}
+
+// Identifiants de la source GeoJSON et de la couche `circle` des séances.
+export const SEANCES_SOURCE = "seances";
+export const SEANCES_LAYER = "session-pins";
+
+/**
+ * Couleur du pin par statut (cf. blueprint) : une séance « active » ressort en
+ * vert, une séance « à venir » (défaut) en bleu.
+ */
+export const seanceColorExpression: ExpressionSpecification = [
+  "match",
+  ["get", "statut"],
+  "active",
+  "#10b981",
+  "a_venir",
+  "#3b82f6",
+  // défaut (statut inattendu)
+  "#3b82f6",
+];
+
+/**
+ * Rayon du pin, plus large au survol (`feature-state.hover`, alimenté par
+ * MapView). Requiert `promoteId:"id"` sur la source pour cibler par identifiant.
+ */
+export const seanceRadiusExpression: ExpressionSpecification = [
+  "case",
+  ["boolean", ["feature-state", "hover"], false],
+  11,
+  7,
+];
+
+/** Convertit les séances en FeatureCollection de points pour la source GeoJSON. */
+export function seancesToGeoJSON(
+  seances: SeanceMarker[],
+): FeatureCollection<Point, SeanceFeatureProps> {
+  return {
+    type: "FeatureCollection",
+    features: seances.map((s) => ({
+      type: "Feature",
+      id: s.id,
+      geometry: { type: "Point", coordinates: [s.lng, s.lat] },
+      properties: {
+        id: s.id,
+        nom: s.nom,
+        debut: s.debut,
+        statut: s.statut ?? "a_venir",
+      },
+    })),
+  };
+}
+
+/**
+ * Cadre la carte sur les séances (si présentes) sans surzoomer sur un point
+ * unique. Animation coupée (`duration:0`) pour un rendu déterministe au montage.
+ */
+export function fitBoundsToSeances(
+  map: maplibregl.Map,
+  seances: SeanceMarker[],
+): void {
+  if (seances.length === 0) return;
+  const bounds = new maplibregl.LngLatBounds();
+  for (const s of seances) bounds.extend([s.lng, s.lat]);
+  map.fitBounds(bounds, { padding: 64, maxZoom: 13, duration: 0 });
 }

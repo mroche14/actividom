@@ -1,12 +1,23 @@
 import { useEffect, useState } from "react";
 import { PlayerCard } from "./components/PlayerCard.js";
 import { MapView } from "./components/MapView.js";
+import type { SeanceMarker } from "./lib/map.js";
 import { api } from "./lib/api.js";
 
 interface SeanceRow {
   seance: { id: string; debut: number; joueurIdeal: number | null; description: string | null };
   terrain: { nom: string; commune: string | null; eclairage: string };
 }
+
+// Séances MOCK pour vérifier P5.3 (marqueurs géolocalisés) : 3 coords distinctes
+// en Guadeloupe, dont une « active ». Le câblage sur le vrai `GET /api/seances`
+// (qui porte `terrain.lat/lng` et `seance.debut`) est prévu en P6.2.
+const HEURE = 3_600_000;
+const MOCK_SEANCES: SeanceMarker[] = [
+  { id: "m1", nom: "City de Bergevin", lat: 16.241, lng: -61.533, debut: Date.now() + 48 * HEURE, statut: "a_venir" },
+  { id: "m2", nom: "Stade de Rivière des Pères", lat: 16.005, lng: -61.728, debut: Date.now() + 120 * HEURE, statut: "a_venir" },
+  { id: "m3", nom: "Terrain de Sainte-Anne", lat: 16.226, lng: -61.382, debut: Date.now() - 1 * HEURE, statut: "active" },
+];
 
 export default function App() {
   const [seances, setSeances] = useState<SeanceRow[]>([]);
@@ -49,7 +60,7 @@ export default function App() {
 
         <section className="block">
           <h2>Séances près de toi</h2>
-          <MapView />
+          <MapView seances={MOCK_SEANCES} />
         </section>
 
         <section className="block">

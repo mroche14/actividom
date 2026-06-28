@@ -46,6 +46,13 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
   border: 1px solid #ffffff1f;
 }
 
+/* Popup d'un pin de séance (le fond/texte par défaut de MapLibre reste clair). */
+.seance-popup strong { display: block; }
+.seance-popup__when {
+  margin-top: .15rem; color: #4b5563; font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .hint { color: #9fbfad; font-size: .9rem; }
 .hint code { background: #ffffff14; padding: .1rem .35rem; border-radius: 5px; }
 

@@ -1,27 +1,54 @@
 import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
+import type { Point } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   createMapStyle,
   ensurePMTilesProtocol,
+  fitBoundsToSeances,
+  seanceColorExpression,
+  seanceRadiusExpression,
+  seancesToGeoJSON,
+  type SeanceFeatureProps,
+  type SeanceMarker,
   DEFAULT_ZOOM,
   GUADELOUPE_CENTER,
   GUADELOUPE_MAX_BOUNDS,
   MIN_ZOOM,
+  SEANCES_LAYER,
+  SEANCES_SOURCE,
 } from "../lib/map.js";
+
+interface MapViewProps {
+  /** Séances à afficher, géolocalisées (P5.3). Mock en attendant P6.2. */
+  seances?: SeanceMarker[];
+  /** Appelé au clic sur un pin de séance (sélection éventuelle côté page). */
+  onSeanceSelect?: (id: string) => void;
+}
 
 /**
  * Carte MapLibre centrée sur la Guadeloupe, rendue à partir des tuiles
  * Protomaps stockées dans R2 (servies par le Worker via le protocole
- * `pmtiles://`, voir `lib/map.ts`). Plus de tuiles de démo : c'est la « carte
- * gratuite à vie » du projet.
+ * `pmtiles://`, voir `lib/map.ts`).
  *
- * Les marqueurs de séances (couche `session-pins`) viendront en P5.3 ; ce
- * composant ne rend ici QUE le basemap.
+ * En P5.3, la carte porte aussi une couche `session-pins` : un point par séance
+ * (source GeoJSON `seances`, `promoteId:"id"`), coloré par statut, survolable et
+ * cliquable (popup nom + date). La prop `seances` pilote la source de façon
+ * réactive ; le câblage sur les vraies données (`GET /api/seances`) viendra en
+ * P6.2.
  */
-export function MapView() {
+export function MapView({ seances = [], onSeanceSelect }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  // Dernières séances connues, lues par le handler `load` (qui peut se déclencher
+  // après que la prop a changé) et par les mises à jour réactives.
+  const seancesRef = useRef<SeanceMarker[]>(seances);
+  // `onSeanceSelect` via ref : le handler `click` est posé une seule fois mais
+  // doit toujours appeler le callback courant.
+  const onSeanceSelectRef = useRef(onSeanceSelect);
+  onSeanceSelectRef.current = onSeanceSelect;
 
+  // Montage : crée la carte une fois, pose la couche des séances au `load`.
   useEffect(() => {
     if (!container.current) return;
 
@@ -46,6 +73,7 @@ export function MapView() {
       dragRotate: false,
       maxPitch: 0,
     });
+    mapRef.current = map;
 
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.addControl(
@@ -56,15 +84,120 @@ export function MapView() {
       "top-right",
     );
 
+    // Popup unique réutilisée (clic sur un pin). Fermée au `map.remove()`.
+    const popup = new maplibregl.Popup({
+      closeButton: true,
+      closeOnClick: true,
+      offset: 12,
+    });
+
+    map.on("load", () => {
+      // Source GeoJSON des séances. `promoteId:"id"` = identifiant de feature
+      // promu depuis `properties.id` ⇒ requis pour `setFeatureState` (hover).
+      map.addSource(SEANCES_SOURCE, {
+        type: "geojson",
+        data: seancesToGeoJSON(seancesRef.current),
+        promoteId: "id",
+      });
+
+      map.addLayer({
+        id: SEANCES_LAYER,
+        type: "circle",
+        source: SEANCES_SOURCE,
+        paint: {
+          "circle-radius": seanceRadiusExpression,
+          "circle-color": seanceColorExpression,
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#ffffff",
+          "circle-opacity": 0.95,
+        },
+      });
+
+      // Survol : curseur + `feature-state.hover` (élargit le pin). On suit le
+      // dernier id survolé pour l'éteindre quand le curseur change de pin.
+      let hoveredId: string | number | undefined;
+      const clearHover = () => {
+        if (hoveredId !== undefined) {
+          map.setFeatureState(
+            { source: SEANCES_SOURCE, id: hoveredId },
+            { hover: false },
+          );
+        }
+        hoveredId = undefined;
+      };
+      map.on("mousemove", SEANCES_LAYER, (e) => {
+        map.getCanvas().style.cursor = "pointer";
+        const feature = e.features?.[0];
+        if (!feature || feature.id == null) return;
+        if (hoveredId !== feature.id) clearHover();
+        hoveredId = feature.id;
+        map.setFeatureState(
+          { source: SEANCES_SOURCE, id: hoveredId },
+          { hover: true },
+        );
+      });
+      map.on("mouseleave", SEANCES_LAYER, () => {
+        map.getCanvas().style.cursor = "";
+        clearHover();
+      });
+
+      // Clic : popup (nom + date) + callback de sélection éventuel. Contenu posé
+      // via DOM (`textContent`) — sûr vis-à-vis du HTML des noms de terrain.
+      map.on("click", SEANCES_LAYER, (e) => {
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const props = feature.properties as SeanceFeatureProps;
+        const [lng, lat] = (feature.geometry as Point).coordinates as [
+          number,
+          number,
+        ];
+
+        const el = document.createElement("div");
+        el.className = "seance-popup";
+        const titre = document.createElement("strong");
+        titre.textContent = props.nom;
+        const when = document.createElement("div");
+        when.className = "seance-popup__when";
+        when.textContent = new Date(Number(props.debut)).toLocaleString("fr-FR", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
+        el.append(titre, when);
+
+        popup.setLngLat([lng, lat]).setDOMContent(el).addTo(map);
+        onSeanceSelectRef.current?.(props.id);
+      });
+
+      // Cadre initial sur les séances présentes (preuve de géolocalisation).
+      fitBoundsToSeances(map, seancesRef.current);
+    });
+
     // Resize manuel : suit la taille réelle du conteneur (cf. `trackResize:false`).
     const resizeObserver = new ResizeObserver(() => map.resize());
     resizeObserver.observe(container.current);
 
     return () => {
       resizeObserver.disconnect();
+      popup.remove();
       map.remove();
+      mapRef.current = null;
     };
   }, []);
+
+  // Mise à jour réactive : la prop `seances` change ⇒ on rafraîchit la source et
+  // on recadre. Si la source n'existe pas encore (style pas chargé), le handler
+  // `load` la posera à partir de `seancesRef`.
+  useEffect(() => {
+    seancesRef.current = seances;
+    const map = mapRef.current;
+    if (!map) return;
+    const source = map.getSource(SEANCES_SOURCE) as
+      | maplibregl.GeoJSONSource
+      | undefined;
+    if (!source) return;
+    source.setData(seancesToGeoJSON(seances));
+    fitBoundsToSeances(map, seances);
+  }, [seances]);
 
   return <div ref={container} className="map" />;
 }
