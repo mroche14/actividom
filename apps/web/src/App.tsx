@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout.js";
 import { SeancesListPage } from "./pages/SeancesListPage.js";
 import { SeanceDetailPage } from "./pages/SeanceDetailPage.js";
+import { NotationPage } from "./pages/NotationPage.js";
 import { CreerSeancePage } from "./pages/CreerSeancePage.js";
 import { CreerTerrainPage } from "./pages/CreerTerrainPage.js";
 import { ProfilPage } from "./pages/ProfilPage.js";
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<SeancesListPage />} />
         <Route path="seances/nouvelle" element={<CreerSeancePage />} />
         <Route path="seances/:id" element={<SeanceDetailPage />} />
+        <Route path="seances/:id/noter" element={<NotationPage />} />
         <Route path="terrains/nouveau" element={<CreerTerrainPage />} />
         <Route path="profil" element={<ProfilPage />} />
         <Route path="alertes" element={<AlertesPage />} />

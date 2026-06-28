@@ -152,3 +152,24 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
 .formulaire button:hover { background: var(--vert-clair); }
 .erreurs { list-style: none; display: grid; gap: .3rem; color: #ff9b9b; }
 .succes { color: var(--vert-clair); font-weight: 600; }
+
+/* --- Écran de fin de séance : notation des présents (P6.4) --- */
+.bouton {
+  display: inline-block; background: var(--vert); color: #fff; text-decoration: none;
+  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700;
+}
+.bouton:hover { background: var(--vert-clair); }
+.notation { list-style: none; display: grid; gap: 1rem; max-width: 560px; }
+.notation__fieldset { border: 1px solid #ffffff1f; border-radius: 12px; padding: 1rem 1.1rem; display: grid; gap: .8rem; }
+.notation__joueur { display: flex; align-items: center; gap: .5rem; font-weight: 700; padding: 0 .3rem; }
+.notation__avatar { width: 1.8rem; height: 1.8rem; border-radius: 50%; object-fit: cover; }
+.notation__axes { display: grid; gap: .6rem; }
+.notation__curseur { display: flex; align-items: center; gap: .6rem; }
+.notation__curseur input[type="range"] { flex: 1; }
+.notation__val { font-weight: 900; min-width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
+.notation__fair { border-top: 1px solid #ffffff14; padding-top: .6rem; }
+.notation__fieldset button {
+  justify-self: start; background: var(--vert); color: #fff; border: none;
+  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700; cursor: pointer;
+}
+.notation__fieldset button:hover { background: var(--vert-clair); }

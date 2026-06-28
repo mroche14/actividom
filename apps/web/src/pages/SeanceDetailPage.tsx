@@ -117,6 +117,12 @@ export function SeanceDetailPage() {
         )}
       </div>
 
+      <p className="block">
+        <Link className="bouton" to={`/seances/${seance.id}/noter`}>
+          Noter les joueurs
+        </Link>
+      </p>
+
       {retour}
     </section>
   );
