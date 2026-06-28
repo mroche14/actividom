@@ -21,6 +21,7 @@ import { MemoryRouter } from "react-router-dom";
 import { haversineKm } from "@swe/shared";
 import { SeancesListPage } from "./SeancesListPage.js";
 import { api } from "../lib/api.js";
+import { ecrireCacheSeances, lireCacheSeances } from "../lib/cacheSeances.js";
 import type { SeanceListItem } from "../lib/seances.js";
 
 // `api.get` est remplacé par un mock : aucun appel réseau réel.
@@ -116,6 +117,10 @@ function renderListe() {
 beforeEach(() => {
   mockGet.mockReset();
   mockGeolocation(true);
+  // Cache applicatif (P7.3) persisté en localStorage : on repart d'un cache vide
+  // pour que chaque cas soit déterministe (sinon une liste d'un test précédent
+  // ferait basculer un autre test en mode « hors-ligne »).
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -175,5 +180,58 @@ describe("SeancesListPage", () => {
     mockGet.mockRejectedValue(new Error("API 500"));
     renderListe();
     expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de charger/i);
+  });
+
+  // --- P7.3 : cache offline des données lues ------------------------------------
+
+  it("met en cache la liste reçue en ligne (localStorage)", async () => {
+    mockGet.mockResolvedValue(ITEMS);
+    renderListe();
+
+    // La liste fraîche s'affiche…
+    await screen.findByRole("link", { name: "City de Bergevin" });
+    // …ET elle a été persistée pour une lecture hors-ligne ultérieure.
+    const cache = lireCacheSeances();
+    expect(cache).not.toBeNull();
+    expect(cache?.seances).toEqual(ITEMS);
+    expect(typeof cache?.horodatage).toBe("number");
+    // En ligne : aucun indicateur hors-ligne.
+    expect(screen.queryByText(/hors-ligne/i)).not.toBeInTheDocument();
+  });
+
+  it("hors-ligne : affiche la dernière liste connue + indicateur (cœur P7.3)", async () => {
+    // Pré-seed du cache (comme si une visite en ligne l'avait écrit auparavant).
+    ecrireCacheSeances(ITEMS);
+    // Puis le réseau tombe : le `fetch` rejette (offline / mauvaise couverture).
+    mockGet.mockRejectedValue(new Error("Failed to fetch"));
+    renderListe();
+
+    // La dernière liste connue s'affiche malgré l'échec réseau (les deux terrains).
+    expect(await screen.findByRole("link", { name: "City de Bergevin" })).toHaveAttribute(
+      "href",
+      "/seances/s1",
+    );
+    expect(screen.getByRole("link", { name: "Stade Municipal" })).toBeInTheDocument();
+
+    // L'indicateur « hors-ligne / dernière liste connue » est présent.
+    const indic = screen.getByText(/hors-ligne/i);
+    expect(indic).toHaveTextContent(/dernière liste connue/i);
+
+    // Les séances en cache sont aussi passées au MapView.
+    expect(screen.getByTestId("map")).toHaveAttribute("data-count", "2");
+
+    // Pas de message d'erreur quand on a un repli exploitable.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("hors-ligne sans cache : message d'erreur, pas de crash", async () => {
+    // Cache vide (localStorage.clear() en beforeEach) + réseau qui rejette.
+    expect(lireCacheSeances()).toBeNull();
+    mockGet.mockRejectedValue(new Error("Failed to fetch"));
+    renderListe();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/impossible de charger/i);
+    // Aucun indicateur hors-ligne (rien à montrer).
+    expect(screen.queryByText(/dernière liste connue/i)).not.toBeInTheDocument();
   });
 });

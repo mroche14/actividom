@@ -72,6 +72,13 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
 .hint { color: #9fbfad; font-size: .9rem; }
 .hint code { background: #ffffff14; padding: .1rem .35rem; border-radius: 5px; }
 
+/* Bandeau « hors-ligne » : on montre la dernière liste connue, ton ambré discret. */
+.hors-ligne {
+  color: #f0c674; font-size: .9rem;
+  background: #f0c6741a; border: 1px solid #f0c67433;
+  padding: .4rem .6rem; border-radius: 6px;
+}
+
 .seances { list-style: none; display: grid; gap: .6rem; }
 .seance {
   background: var(--fond-2); border: 1px solid #ffffff14;

@@ -5,6 +5,11 @@ import type { SeanceMarker } from "../lib/map.js";
 import { api } from "../lib/api.js";
 import { useGeolocation } from "../lib/useGeolocation.js";
 import {
+  ecrireCacheSeances,
+  formatAnciennete,
+  lireCacheSeances,
+} from "../lib/cacheSeances.js";
+import {
   distanceKm,
   formatDateHeure,
   formatJauge,
@@ -31,8 +36,15 @@ function versMarqueurs(items: SeanceListItem[]): SeanceMarker[] {
  * (inscrits / idéal) et, si la géoloc est disponible, la distance au terrain.
  */
 export function SeancesListPage() {
-  const [items, setItems] = useState<SeanceListItem[] | null>(null);
+  // Rendu optimiste : si une liste est déjà en cache (lue lors d'une précédente
+  // visite), on l'affiche immédiatement puis on rafraîchit depuis l'API.
+  const [items, setItems] = useState<SeanceListItem[] | null>(
+    () => lireCacheSeances()?.seances ?? null,
+  );
   const [erreur, setErreur] = useState<string | null>(null);
+  // Non-null quand on affiche la dernière liste connue faute de réseau : porte
+  // l'horodatage du cache pour informer de sa fraîcheur (indicateur hors-ligne).
+  const [repli, setRepli] = useState<{ horodatage: number } | null>(null);
   const position = useGeolocation();
 
   useEffect(() => {
@@ -40,10 +52,24 @@ export function SeancesListPage() {
     api
       .get<SeanceListItem[]>("/api/seances")
       .then((data) => {
-        if (!annule) setItems(data);
+        if (annule) return;
+        // En ligne : on mémorise la liste fraîche et on quitte tout mode repli.
+        ecrireCacheSeances(data);
+        setItems(data);
+        setErreur(null);
+        setRepli(null);
       })
       .catch(() => {
-        if (!annule) setErreur("Impossible de charger les séances.");
+        if (annule) return;
+        // Échec réseau (hors-ligne / mauvaise couverture) : on retombe sur la
+        // dernière liste connue si on en a une, sinon on signale l'erreur.
+        const cache = lireCacheSeances();
+        if (cache) {
+          setItems(cache.seances);
+          setRepli({ horodatage: cache.horodatage });
+        } else {
+          setErreur("Impossible de charger les séances.");
+        }
       });
     return () => {
       annule = true;
@@ -56,6 +82,11 @@ export function SeancesListPage() {
       <MapView seances={items ? versMarqueurs(items) : []} />
 
       {erreur && <p role="alert" className="erreur">{erreur}</p>}
+      {repli && (
+        <p role="status" className="hors-ligne">
+          Hors-ligne — dernière liste connue ({formatAnciennete(repli.horodatage)}).
+        </p>
+      )}
       {!erreur && items === null && <p className="hint">Chargement des séances…</p>}
       {!erreur && items !== null && items.length === 0 && (
         <p className="hint">Aucune séance à venir pour le moment.</p>
