@@ -127,10 +127,14 @@ export function ProfilPage() {
     return (
       <section className="page">
         <h1>Mon profil</h1>
-        <p className="hint">Connecte-toi pour voir ta carte.</p>
-        <p>
-          <Link to="/connexion">Se connecter</Link>
-        </p>
+        <div className="vide">
+          <span className="vide__emoji" aria-hidden="true">🪪</span>
+          <strong>Connecte-toi pour voir ta carte</strong>
+          <span>Ta carte joueur et tes stats t'attendent.</span>
+          <Link className="bouton" to="/connexion">
+            Se connecter
+          </Link>
+        </div>
       </section>
     );
   }
@@ -180,7 +184,12 @@ export function ProfilPage() {
       )}
 
       {carte.statut === "calibree" && (
-        <button type="button" onClick={demanderReevaluation} disabled={reevaluationEnCours}>
+        <button
+          type="button"
+          className="bouton-secondaire"
+          onClick={demanderReevaluation}
+          disabled={reevaluationEnCours}
+        >
           Me faire réévaluer
         </button>
       )}

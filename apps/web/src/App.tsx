@@ -7,6 +7,7 @@ import { CreerSeancePage } from "./pages/CreerSeancePage.js";
 import { CreerTerrainPage } from "./pages/CreerTerrainPage.js";
 import { ProfilPage } from "./pages/ProfilPage.js";
 import { AlertesPage } from "./pages/AlertesPage.js";
+import { DemoCartePage } from "./pages/DemoCartePage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
 
 /**
@@ -29,6 +30,10 @@ export default function App() {
         <Route path="terrains/nouveau" element={<CreerTerrainPage />} />
         <Route path="profil" element={<ProfilPage />} />
         <Route path="alertes" element={<AlertesPage />} />
+        {/* Démo de la carte signature, montée en développement uniquement. */}
+        {import.meta.env.DEV && (
+          <Route path="demo/carte" element={<DemoCartePage />} />
+        )}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

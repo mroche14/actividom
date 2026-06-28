@@ -79,7 +79,10 @@ export function SeancesListPage() {
   return (
     <section className="page">
       <h1>Séances près de toi</h1>
-      <MapView seances={items ? versMarqueurs(items) : []} />
+      {/* Ancre de l'onglet « Carte » (barre d'onglets) : focus sur la carte. */}
+      <div id="carte">
+        <MapView seances={items ? versMarqueurs(items) : []} />
+      </div>
 
       {erreur && <p role="alert" className="erreur">{erreur}</p>}
       {repli && (
@@ -89,7 +92,11 @@ export function SeancesListPage() {
       )}
       {!erreur && items === null && <p className="hint">Chargement des séances…</p>}
       {!erreur && items !== null && items.length === 0 && (
-        <p className="hint">Aucune séance à venir pour le moment.</p>
+        <div className="vide">
+          <span className="vide__emoji" aria-hidden="true">⚽</span>
+          <strong>Aucune séance à venir près de toi</strong>
+          <span>Sois le premier à en organiser une.</span>
+        </div>
       )}
 
       {items !== null && items.length > 0 && (

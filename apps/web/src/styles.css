@@ -1,243 +1,1227 @@
+/* =====================================================================
+   SWE — Thème « Lagon & Gazon » (cf. DESIGN.md, source de vérité)
+   Mobile-first, app-native : top bar mince + barre d'onglets EN BAS.
+   ===================================================================== */
+
 :root {
-  --vert: #0a7d39;
-  --vert-clair: #19c463;
-  --fond: #0b1f12;
-  --fond-2: #11301d;
-  --or: #f4d35e;
-  --texte: #eaf5ee;
+  /* --- Palette (cf. DESIGN.md §1) --- */
+  --gazon: #12a150;
+  --gazon-deep: #0b7a3b;
+  --gazon-clair: #3fbf73;
+  --lagon: #0fb5c9;
+  --lagon-deep: #0a8e9e;
+  --mangue: #ff7a3c;
+  --hibiscus: #ff3d8b;
+  --soleil: #ffc247;
+  --encre: #0a201a;
+  --encre-doux: #4a5e57;
+  --sable: #f5f7f2;
+  --blanc: #ffffff;
+  --nuit-1: #08171a;
+  --nuit-2: #0e2a2e;
+  --ligne: #e6eae3;
+
+  /* Teintes douces dérivées (aplats discrets) */
+  --gazon-voile: #12a1501a;
+  --lagon-voile: #0fb5c91f;
+  --mangue-voile: #ff7a3c1f;
+  --soleil-voile: #ffc2472e;
+  --hibiscus-voile: #ff3d8b1a;
+
+  /* --- Ombres douces, légèrement teintées --- */
+  --ombre-s: 0 1px 2px rgba(10, 32, 26, 0.06), 0 1px 3px rgba(10, 32, 26, 0.05);
+  --ombre-m: 0 6px 18px -8px rgba(10, 32, 26, 0.16), 0 2px 6px rgba(10, 32, 26, 0.05);
+  --ombre-l: 0 22px 48px -16px rgba(10, 32, 26, 0.26);
+  --ombre-gazon: 0 10px 26px -8px rgba(18, 161, 80, 0.5);
+
+  /* --- Rayons --- */
+  --r-xs: 8px;
+  --r-s: 12px;
+  --r-m: 16px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* --- Espacement (base 4px) --- */
+  --esp-1: 0.25rem;
+  --esp-2: 0.5rem;
+  --esp-3: 0.75rem;
+  --esp-4: 1rem;
+  --esp-5: 1.5rem;
+  --esp-6: 2rem;
+  --esp-7: 3rem;
+
+  /* --- Typographie --- */
+  --police-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --police-corps: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tx-display: clamp(2rem, 6vw, 2.6rem);
+  --tx-h1: clamp(1.5rem, 4.5vw, 1.9rem);
+  --tx-h2: 1.2rem;
+  --tx-corps: 1rem;
+  --tx-petit: 0.8125rem;
+
+  /* --- Motion --- */
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* --- Gabarit --- */
+  --conteneur: 720px;
+  --appbar-h: 52px;
+  --tabbar-h: 64px;
+  --safe-bas: env(safe-area-inset-bottom, 0px);
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  color: var(--texte);
-  background:
-    radial-gradient(1200px 600px at 70% -10%, #1c5234 0%, transparent 60%),
-    var(--fond);
+  font-family: var(--police-corps);
+  font-size: var(--tx-corps);
+  line-height: 1.5;
+  color: var(--encre);
+  background-color: var(--sable);
+  /* Halo antillais très diffus : un soupçon de lagon + gazon en haut, jamais criard. */
+  background-image:
+    radial-gradient(900px 460px at 88% -8%, var(--lagon-voile), transparent 60%),
+    radial-gradient(820px 420px at 4% 2%, var(--gazon-voile), transparent 55%);
+  background-attachment: fixed;
   min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.topbar {
-  display: flex; align-items: center; gap: .75rem;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid #ffffff14;
-  position: sticky; top: 0; backdrop-filter: blur(8px);
-  background: #0b1f12cc; z-index: 10;
+h1,
+h2,
+h3 {
+  font-family: var(--police-display);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--encre);
+}
+
+a {
+  color: var(--lagon-deep);
+  text-decoration-color: color-mix(in srgb, var(--lagon-deep) 40%, transparent);
+  text-underline-offset: 2px;
+}
+a:hover {
+  color: var(--gazon-deep);
+}
+
+/* Focus clavier visible et cohérent (anneau lagon). */
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--lagon) 70%, white);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--soleil-voile);
+}
+
+/* =====================================================================
+   Coquille d'application
+   ===================================================================== */
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar mince translucide : identité discrète, le titre est porté par le <h1>. */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: var(--appbar-h);
+  display: flex;
+  align-items: center;
+  padding: 0 var(--esp-5);
+  background: color-mix(in srgb, var(--sable) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid color-mix(in srgb, var(--ligne) 70%, transparent);
 }
 .logo {
-  font-size: 1.4rem; font-weight: 800; letter-spacing: .5px;
-  color: var(--texte); text-decoration: none; white-space: nowrap;
+  font-family: var(--police-display);
+  font-weight: 900;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  color: var(--encre);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
-.tagline { color: #a8c7b4; font-size: .9rem; }
-
-/* Navigation principale (présente sur toutes les pages, cf. Layout). */
-.nav { display: flex; gap: .25rem; flex-wrap: wrap; margin-left: auto; }
-.nav__link {
-  color: #b9d4c4; text-decoration: none; font-size: .9rem; font-weight: 600;
-  padding: .35rem .7rem; border-radius: 999px; white-space: nowrap;
+.logo__pastille {
+  /* Petit liseré gazon→lagon sous le ballon : signature de marque discrète. */
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gazon-clair), var(--lagon));
+  box-shadow: 0 0 0 3px var(--gazon-voile);
 }
-.nav__link:hover { background: #ffffff14; color: var(--texte); }
-.nav__link--active { background: var(--vert); color: #fff; }
 
-main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
-
-.page { display: grid; gap: 1rem; padding: 1rem 0; }
-.page h1 { font-size: 1.7rem; line-height: 1.15; }
-.page a { color: var(--vert-clair); }
-
-.hero {
-  display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap;
-  padding: 1.5rem 0 2rem;
+main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--conteneur);
+  margin: 0 auto;
+  padding: var(--esp-4) var(--esp-4)
+    calc(var(--tabbar-h) + var(--safe-bas) + var(--esp-6));
 }
-.hero__pitch { flex: 1; min-width: 260px; }
-.hero__pitch h1 { font-size: 1.9rem; line-height: 1.1; margin-bottom: .6rem; }
-.hero__pitch p { color: #b9d4c4; max-width: 42ch; }
 
-.block { margin: 1.5rem 0; }
-.block h2 { font-size: 1.2rem; margin-bottom: .75rem; }
+.page {
+  display: grid;
+  gap: var(--esp-4);
+  padding: var(--esp-2) 0;
+  animation: page-entree var(--dur-3) var(--ease) both;
+}
+.page > h1 {
+  font-size: var(--tx-h1);
+  font-weight: 800;
+  margin-bottom: var(--esp-1);
+}
+.page h2 {
+  font-size: var(--tx-h2);
+  font-weight: 700;
+}
+
+@keyframes page-entree {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.block {
+  display: grid;
+  gap: var(--esp-2);
+}
+
+/* =====================================================================
+   Barre d'onglets (navigation principale, EN BAS)
+   ===================================================================== */
+
+.tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: 100%;
+  max-width: var(--conteneur);
+  height: calc(var(--tabbar-h) + var(--safe-bas));
+  padding-bottom: var(--safe-bas);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  background: color-mix(in srgb, var(--blanc) 86%, transparent);
+  backdrop-filter: saturate(1.5) blur(14px);
+  border-top: 1px solid var(--ligne);
+  box-shadow: 0 -8px 24px -16px rgba(10, 32, 26, 0.3);
+}
+
+.tabbar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 6px 4px;
+  color: var(--encre-doux);
+  text-decoration: none;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color var(--dur-1) var(--ease);
+}
+.tabbar__item svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.9;
+}
+.tabbar__item.is-actif {
+  color: var(--gazon-deep);
+}
+.tabbar__item.is-actif svg {
+  stroke-width: 2.3;
+}
+.tabbar__item:hover {
+  color: var(--encre);
+}
+
+/* Bouton central « Créer » (FAB surélevé). `align-self: stretch` : la cellule
+   occupe toute la hauteur de la barre pour que le positionnement du menu
+   (`bottom: 100% + …`) parte bien du haut de la barre et dégage le FAB. */
+.creer {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.creer__fab {
+  position: absolute;
+  bottom: 6px;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--gazon-clair), var(--gazon) 55%, var(--gazon-deep));
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--ombre-gazon), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+.creer__fab svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.4;
+  transition: transform var(--dur-2) var(--ease);
+}
+.creer__fab:hover {
+  transform: translateY(-2px);
+}
+.creer__fab:active {
+  transform: scale(0.95);
+}
+.creer__fab[aria-expanded="true"] svg {
+  transform: rotate(45deg);
+}
+
+/* Menu d'actions du FAB : petite carte au-dessus du bouton central. */
+.creer__menu {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  min-width: 220px;
+  display: grid;
+  gap: var(--esp-1);
+  padding: var(--esp-2);
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-m);
+  box-shadow: var(--ombre-l);
+  animation: menu-entree var(--dur-2) var(--ease) both;
+}
+.creer__menu::after {
+  /* Petite flèche pointant vers le FAB. */
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-50%) rotate(45deg);
+  width: 12px;
+  height: 12px;
+  background: var(--blanc);
+  border-right: 1px solid var(--ligne);
+  border-bottom: 1px solid var(--ligne);
+}
+@keyframes menu-entree {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+.creer__item {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-3);
+  border-radius: var(--r-s);
+  color: var(--encre);
+  text-decoration: none;
+  font-weight: 600;
+}
+.creer__item svg {
+  width: 20px;
+  height: 20px;
+  color: var(--gazon);
+  flex: 0 0 auto;
+}
+.creer__item:hover {
+  background: var(--gazon-voile);
+  color: var(--gazon-deep);
+}
+/* Voile cliquable pour fermer le menu en tapant ailleurs. */
+.creer__voile {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: transparent;
+  border: none;
+}
+
+/* =====================================================================
+   Boutons & actions
+   ===================================================================== */
+
+.bouton,
+.formulaire button[type="submit"],
+.notation__fieldset button,
+.notifs__bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  justify-self: start;
+  background: linear-gradient(145deg, var(--gazon-clair), var(--gazon) 60%, var(--gazon-deep));
+  color: #fff;
+  border: none;
+  text-decoration: none;
+  border-radius: var(--r-pill);
+  padding: 0.7rem 1.4rem;
+  font-family: var(--police-corps);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--ombre-s);
+  transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-2) var(--ease),
+    filter var(--dur-1) var(--ease);
+}
+.bouton:hover,
+.formulaire button[type="submit"]:hover,
+.notation__fieldset button:hover,
+.notifs__bouton:hover {
+  filter: brightness(1.04);
+  box-shadow: var(--ombre-gazon);
+}
+.bouton:active,
+.formulaire button[type="submit"]:active,
+.notation__fieldset button:active,
+.notifs__bouton:active {
+  transform: scale(0.97);
+}
+.notifs__bouton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  filter: none;
+  box-shadow: none;
+}
+
+/* Bouton secondaire : contour lagon (CTA frais, ex. « Prendre une photo »). */
+.bouton-secondaire {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-self: start;
+  background: var(--blanc);
+  color: var(--lagon-deep);
+  border: 1.5px solid color-mix(in srgb, var(--lagon) 45%, var(--ligne));
+  border-radius: var(--r-pill);
+  padding: 0.6rem 1.2rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.bouton-secondaire:hover {
+  background: var(--lagon-voile);
+  border-color: var(--lagon);
+}
+
+/* Lien-action discret (ghost souligné), ex. « Effacer le centre ». */
+.lien-action,
+.formulaire button.lien-action {
+  background: none;
+  border: none;
+  color: var(--lagon-deep);
+  padding: 0;
+  border-radius: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  box-shadow: none;
+}
+.formulaire button.lien-action:hover {
+  background: none;
+  color: var(--gazon-deep);
+  filter: none;
+}
+
+/* =====================================================================
+   Carte (MapLibre) + popup d'un pin de séance
+   ===================================================================== */
 
 .map {
-  width: 100%; height: 340px; border-radius: 14px; overflow: hidden;
-  border: 1px solid #ffffff1f;
+  width: 100%;
+  height: 320px;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  border: 1px solid var(--ligne);
+  box-shadow: var(--ombre-m);
 }
-
-/* Popup d'un pin de séance (le fond/texte par défaut de MapLibre reste clair). */
-.seance-popup strong { display: block; }
+.maplibregl-popup-content {
+  border-radius: var(--r-s);
+  box-shadow: var(--ombre-l);
+  font-family: var(--police-corps);
+  padding: 0.6rem 0.8rem;
+}
+.seance-popup strong {
+  display: block;
+  color: var(--encre);
+  font-weight: 700;
+}
 .seance-popup__when {
-  margin-top: .15rem; color: #4b5563; font-size: .85rem;
+  margin-top: 0.15rem;
+  color: var(--encre-doux);
+  font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
-.hint { color: #9fbfad; font-size: .9rem; }
-.hint code { background: #ffffff14; padding: .1rem .35rem; border-radius: 5px; }
+/* =====================================================================
+   États : hint / vide / erreur / hors-ligne / succès (voix FR invitante)
+   ===================================================================== */
 
-/* Bandeau « hors-ligne » : on montre la dernière liste connue, ton ambré discret. */
+.hint {
+  color: var(--encre-doux);
+  font-size: var(--tx-petit);
+}
+.hint code {
+  background: var(--gazon-voile);
+  color: var(--gazon-deep);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.85em;
+}
+
+/* État vide « invitant » : carte pointillée, centrée, ton chaleureux. */
+.vide {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-2);
+  text-align: center;
+  padding: var(--esp-6) var(--esp-4);
+  color: var(--encre-doux);
+  font-size: 0.95rem;
+  background: color-mix(in srgb, var(--blanc) 60%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--gazon) 35%, var(--ligne));
+  border-radius: var(--r-l);
+}
+.vide__emoji {
+  font-size: 2rem;
+  line-height: 1;
+}
+.vide strong {
+  color: var(--encre);
+  font-size: 1.05rem;
+}
+
+.erreur {
+  color: #b3261e;
+  background: #fbeceb;
+  border: 1px solid #f3c9c5;
+  border-radius: var(--r-s);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.9rem;
+}
+.erreurs {
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  color: #b3261e;
+  background: #fbeceb;
+  border: 1px solid #f3c9c5;
+  border-radius: var(--r-s);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+/* Bandeau hors-ligne : ton ambré (mangue/soleil) discret. */
 .hors-ligne {
-  color: #f0c674; font-size: .9rem;
-  background: #f0c6741a; border: 1px solid #f0c67433;
-  padding: .4rem .6rem; border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9a5a12;
+  background: var(--soleil-voile);
+  border: 1px solid color-mix(in srgb, var(--soleil) 55%, transparent);
+  border-radius: var(--r-s);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
+}
+.hors-ligne::before {
+  content: "📡";
 }
 
-.seances { list-style: none; display: grid; gap: .6rem; }
+.succes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gazon-deep);
+  background: var(--gazon-voile);
+  border: 1px solid color-mix(in srgb, var(--gazon) 35%, transparent);
+  border-radius: var(--r-s);
+  padding: 0.55rem 0.8rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+/* =====================================================================
+   Liste des séances — cards
+   ===================================================================== */
+
+.seances {
+  list-style: none;
+  display: grid;
+  gap: var(--esp-3);
+}
+.seances > li {
+  animation: page-entree var(--dur-3) var(--ease) both;
+}
+/* Apparition décalée (stagger) douce des premières cards. */
+.seances > li:nth-child(1) { animation-delay: 20ms; }
+.seances > li:nth-child(2) { animation-delay: 60ms; }
+.seances > li:nth-child(3) { animation-delay: 100ms; }
+.seances > li:nth-child(4) { animation-delay: 140ms; }
+.seances > li:nth-child(5) { animation-delay: 180ms; }
+
+/* L'item de séance est un lien-carte vers le détail. */
 .seance {
-  background: var(--fond-2); border: 1px solid #ffffff14;
-  border-radius: 12px; padding: .8rem 1rem; display: flex; gap: .6rem;
-  align-items: center; flex-wrap: wrap;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-4);
+  text-decoration: none;
+  color: var(--encre);
+  box-shadow: var(--ombre-m);
+  transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
 }
-.seance__commune { color: #9fbfad; }
-.seance__when { margin-left: auto; color: #cfe6da; font-variant-numeric: tabular-nums; }
+.seance:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--lagon) 50%, var(--ligne));
+  box-shadow: var(--ombre-l);
+}
+/* Nom du terrain : pleine largeur (ligne 1), en display. */
+.seance__nom {
+  flex-basis: 100%;
+  order: 0;
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+}
+/* Ligne 2 : commune + chips (ordre via flex). */
+.seance__commune {
+  order: 1;
+  color: var(--encre-doux);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.seance__commune::after {
+  content: "·";
+  margin-left: 0.6rem;
+  color: var(--ligne);
+}
 .seance__tag {
-  font-size: .72rem; text-transform: uppercase; letter-spacing: .04em;
-  background: #50320f; color: var(--or); padding: .15rem .45rem; border-radius: 999px;
+  order: 2;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--lagon-voile);
+  color: var(--lagon-deep);
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+/* Jauge en pilule colorée (inscrits / idéal). */
+.seance__jauge {
+  order: 3;
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--gazon-voile);
+  color: var(--gazon-deep);
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.seance__dist {
+  order: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--encre-doux);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.seance__dist::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--mangue);
+}
+/* Date/heure : ligne du bas, séparée par un filet. */
+.seance__when {
+  order: 5;
+  flex-basis: 100%;
+  margin-top: 0.15rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ligne);
+  color: var(--encre);
+  font-weight: 600;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
-/* --- Carte joueur (FIFA-like, effet 3D CSS) --- */
+/* =====================================================================
+   Détail séance : meta + inscrits
+   ===================================================================== */
+
+.meta {
+  list-style: none;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.meta .seance__commune::after {
+  content: none;
+}
+.meta > li:not(.seance__tag):not(.seance__dist):not(.seance__commune) {
+  background: var(--sable);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-pill);
+  padding: 0.22rem 0.65rem;
+  font-size: 0.8rem;
+  color: var(--encre-doux);
+  font-weight: 600;
+}
+.inscrits {
+  list-style: none;
+  display: grid;
+  gap: 0.4rem;
+}
+.inscrits li {
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-s);
+  padding: 0.5rem 0.75rem;
+  box-shadow: var(--ombre-s);
+}
+
+/* =====================================================================
+   Formulaires (créer séance / terrain, alertes)
+   ===================================================================== */
+
+.formulaire {
+  display: grid;
+  gap: var(--esp-4);
+  max-width: 540px;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-5);
+  box-shadow: var(--ombre-m);
+}
+.formulaire h2 {
+  margin-top: calc(-1 * var(--esp-1));
+}
+.champ {
+  display: grid;
+  gap: 0.35rem;
+}
+.champ label,
+.champ__libelle,
+.champ__label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--encre);
+}
+.champ input,
+.champ select,
+.champ textarea {
+  background: var(--blanc);
+  color: var(--encre);
+  font: inherit;
+  border: 1.5px solid var(--ligne);
+  border-radius: var(--r-s);
+  padding: 0.65rem 0.8rem;
+  transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.champ input:hover,
+.champ select:hover,
+.champ textarea:hover {
+  border-color: color-mix(in srgb, var(--lagon) 40%, var(--ligne));
+}
+.champ input:focus,
+.champ select:focus,
+.champ textarea:focus {
+  outline: none;
+  border-color: var(--lagon);
+  box-shadow: 0 0 0 3px var(--lagon-voile);
+}
+.champ textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+.champ select[multiple] {
+  min-height: 9rem;
+}
+.apercu-photo {
+  width: 100%;
+  max-width: 320px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--ligne);
+  box-shadow: var(--ombre-s);
+}
+
+/* =====================================================================
+   Notation (fin de séance)
+   ===================================================================== */
+
+.notation {
+  list-style: none;
+  display: grid;
+  gap: var(--esp-4);
+  max-width: 560px;
+}
+.notation > li {
+  display: grid;
+}
+.notation__fieldset {
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-4) var(--esp-5);
+  display: grid;
+  gap: var(--esp-3);
+  background: var(--blanc);
+  box-shadow: var(--ombre-m);
+}
+.notation__joueur {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--police-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0 0.2rem;
+}
+.notation__avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--soleil);
+}
+.notation__axes {
+  display: grid;
+  gap: 0.7rem;
+}
+.notation__curseur {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.notation__curseur input[type="range"] {
+  flex: 1;
+  accent-color: var(--gazon);
+}
+.notation__val {
+  font-family: var(--police-display);
+  font-weight: 800;
+  min-width: 1.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--gazon-deep);
+}
+.notation__fair {
+  border-top: 1px solid var(--ligne);
+  padding-top: 0.7rem;
+}
+.notation__fair .notation__val {
+  color: var(--soleil);
+  filter: brightness(0.82);
+}
+
+/* =====================================================================
+   Réglages d'alertes
+   ===================================================================== */
+
+.alerte {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-m);
+  padding: 0.75rem 1rem;
+  box-shadow: var(--ombre-s);
+}
+.alerte__libelle {
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.alerte__libelle::before {
+  content: "🔔";
+  font-size: 0.95em;
+}
+.alerte__zone {
+  color: var(--encre-doux);
+  font-size: 0.9rem;
+}
+.alerte__supprimer {
+  margin-left: auto;
+  background: none;
+  color: var(--hibiscus);
+  border: 1px solid color-mix(in srgb, var(--hibiscus) 35%, transparent);
+  border-radius: var(--r-pill);
+  padding: 0.35rem 0.9rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease);
+}
+.alerte__supprimer:hover {
+  background: var(--hibiscus-voile);
+}
+
+/* Bloc « Notifications push ». */
+.notifs {
+  display: grid;
+  gap: 0.6rem;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-5);
+  box-shadow: var(--ombre-m);
+}
+.notifs__note {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+
+/* =====================================================================
+   Bandeau d'installation PWA (au-dessus de la barre d'onglets)
+   ===================================================================== */
+
+.install {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + var(--safe-bas) + 0.75rem);
+  transform: translateX(-50%);
+  z-index: 35;
+  width: min(560px, calc(100vw - 1.5rem));
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-left: 4px solid var(--gazon);
+  border-radius: var(--r-m);
+  padding: 0.75rem 0.9rem;
+  box-shadow: var(--ombre-l);
+}
+.install__icone {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.install__texte {
+  flex: 1;
+  min-width: 11rem;
+  color: var(--encre-doux);
+  font-size: 0.9rem;
+}
+.install__texte strong {
+  color: var(--encre);
+}
+.install__bouton {
+  background: linear-gradient(145deg, var(--gazon-clair), var(--gazon-deep));
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--r-pill);
+  padding: 0.5rem 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--ombre-s);
+}
+.install__bouton:hover {
+  filter: brightness(1.05);
+}
+.install__fermer {
+  background: none;
+  border: none;
+  color: var(--encre-doux);
+  cursor: pointer;
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+.install__fermer:hover {
+  color: var(--encre);
+}
+
+/* =====================================================================
+   ÉLÉMENT SIGNATURE — Carte joueur (façon FIFA)
+   ===================================================================== */
+
 .player-card {
   position: relative;
-  width: 230px; height: 330px; flex: 0 0 auto;
-  border-radius: 18px;
-  padding: 1.1rem;
-  color: #1a1205;
-  background: linear-gradient(160deg, #f7e487 0%, #e8b84b 38%, #caa53c 100%);
-  box-shadow: 0 20px 50px #000a, inset 0 0 0 2px #fff3;
-  transition: transform .12s ease-out;
+  width: min(320px, 84vw);
+  aspect-ratio: 5 / 6.3;
+  border-radius: var(--r-xl);
+  padding: 1.3rem 1.3rem 1.4rem;
+  color: #eef6f0;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #16454c 0%, transparent 55%),
+    linear-gradient(165deg, var(--nuit-2) 0%, var(--nuit-1) 70%);
+  box-shadow: var(--ombre-l), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: transform var(--dur-1) ease-out;
   transform-style: preserve-3d;
   overflow: hidden;
   cursor: pointer;
+  isolation: isolate;
 }
+
+/* Filigrane « SWE » discret en bas (équilibre la carte, touche holographique). */
+.player-card::after {
+  content: "SWE";
+  position: absolute;
+  right: 0.95rem;
+  bottom: 0.45rem;
+  z-index: 1;
+  font-family: var(--police-display);
+  font-weight: 900;
+  font-size: 2.7rem;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+.player-card--calibree::after {
+  color: rgba(255, 194, 71, 0.08);
+}
+
+/* Liseré dégradé autour de la carte (masque composite). */
+.player-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(150deg, var(--lagon), transparent 40%, transparent 60%, var(--gazon-clair));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Voile holographique : balayage de brillance. */
 .player-card__shine {
-  position: absolute; inset: 0;
-  background: linear-gradient(115deg, transparent 35%, #ffffff66 50%, transparent 65%);
-  mix-blend-mode: overlay; pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 48%, transparent 64%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 3;
 }
-.player-card__head { display: flex; justify-content: space-between; align-items: flex-start; }
-.player-card__ovr { display: flex; flex-direction: column; line-height: 1; }
-.player-card__ovr-num { font-size: 2.6rem; font-weight: 900; }
-.player-card__pos { font-weight: 800; letter-spacing: .08em; opacity: .8; }
+.player-card:hover .player-card__shine {
+  animation: carte-balayage var(--dur-3) var(--ease);
+}
+@keyframes carte-balayage {
+  from {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+
+/* --- Variante CALIBRÉE : or projecteur (le « joyau »). --- */
+.player-card--calibree {
+  background:
+    radial-gradient(120% 80% at 50% -8%, #3a2f12 0%, transparent 52%),
+    linear-gradient(165deg, #15302e 0%, var(--nuit-1) 72%);
+  box-shadow: var(--ombre-l), 0 0 0 1px rgba(255, 194, 71, 0.25),
+    0 18px 50px -18px rgba(255, 194, 71, 0.5);
+}
+.player-card--calibree::before {
+  background: linear-gradient(150deg, var(--soleil), transparent 38%, transparent 62%, #e8a93a);
+}
+
+/* --- Variante EN CALIBRATION : accent lagon frais. --- */
+.player-card--calibration::before {
+  background: linear-gradient(150deg, var(--lagon), transparent 42%, transparent 58%, var(--gazon-clair));
+}
+
+.player-card__head {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.player-card__ovr {
+  display: grid;
+  line-height: 0.92;
+}
+.player-card__ovr-num {
+  font-family: var(--police-display);
+  font-size: 3.4rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+.player-card--calibree .player-card__ovr-num {
+  color: var(--soleil);
+  text-shadow: 0 2px 18px rgba(255, 194, 71, 0.45);
+}
+.player-card__ovr-num::after {
+  /* Sur-titre « OVR » discret sous le grand chiffre. */
+  content: "OVR";
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--lagon) 75%, white);
+  margin-top: 0.15rem;
+}
+.player-card--calibree .player-card__ovr-num::after {
+  color: color-mix(in srgb, var(--soleil) 80%, white);
+}
+.player-card__pos {
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  opacity: 0.8;
+}
 .player-card__badge {
-  background: #1a1205; color: var(--or); font-size: .6rem; font-weight: 800;
-  padding: .25rem .4rem; border-radius: 6px; letter-spacing: .05em;
+  background: linear-gradient(145deg, var(--soleil), #e8a93a);
+  color: #2a1d05;
+  font-family: var(--police-corps);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--r-pill);
+  box-shadow: 0 4px 12px -4px rgba(255, 194, 71, 0.6);
+  white-space: nowrap;
 }
 .player-card__name {
-  margin: .8rem 0 .6rem; font-size: 1.35rem; font-weight: 900;
-  text-transform: uppercase; border-bottom: 2px solid #1a120533; padding-bottom: .5rem;
+  position: relative;
+  z-index: 4;
+  margin: 0.9rem 0 0.7rem;
+  font-family: var(--police-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #fff;
+  padding-bottom: 0.55rem;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.14);
 }
-.player-card__stats { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem .9rem; }
-.player-card__stat { display: flex; gap: .4rem; align-items: baseline; }
-.player-card__stat-val { font-weight: 900; font-size: 1.05rem; min-width: 1.8em; }
-.player-card__stat-label { font-size: .8rem; font-weight: 700; opacity: .75; }
-.player-card__stat--fair { grid-column: span 2; color: #0a5a2a; }
+.player-card__stats {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem 1.1rem;
+}
+.player-card__stat {
+  display: flex;
+  gap: 0.55rem;
+  align-items: baseline;
+}
+.player-card__stat-val {
+  font-family: var(--police-display);
+  font-weight: 900;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 1.7em;
+  color: #fff;
+}
+.player-card__stat-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--lagon) 60%, #cfe1dc);
+}
+/* Fair-play : SÉPARÉ (n'entre pas dans la note globale, cf. CONTEXT). */
+.player-card__stat--fair {
+  grid-column: span 2;
+  margin-top: 0.35rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+.player-card__stat--fair .player-card__stat-val {
+  color: var(--soleil);
+}
+.player-card__stat--fair .player-card__stat-label {
+  color: color-mix(in srgb, var(--soleil) 65%, #d8c79a);
+}
 
-/* --- Liste & détail des séances (P6.2) --- */
-/* L'item de séance est un lien-carte vers le détail : on neutralise le style de
-   lien hérité de `.page a` pour garder la carte lisible. */
-.seance { text-decoration: none; color: var(--texte); }
-.seance:hover { border-color: var(--vert); }
-.seance__nom { font-weight: 700; }
-.seance__jauge { color: var(--vert-clair); font-weight: 600; }
-.seance__dist { color: #cfe6da; font-variant-numeric: tabular-nums; }
+/* Page de démo de la carte (DEV uniquement) — surface « soir ». */
+.demo-cartes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-5);
+  justify-content: center;
+  padding: var(--esp-5);
+  border-radius: var(--r-l);
+  background:
+    radial-gradient(80% 60% at 50% 0%, #16373b 0%, transparent 60%),
+    linear-gradient(160deg, var(--nuit-2), var(--nuit-1));
+}
 
-.meta { list-style: none; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-.inscrits { list-style: none; display: grid; gap: .3rem; }
-.inscrits li { background: var(--fond-2); border: 1px solid #ffffff14; border-radius: 8px; padding: .35rem .6rem; }
-.erreur { color: #ff9b9b; }
+/* =====================================================================
+   Accessibilité — mouvement réduit
+   ===================================================================== */
 
-/* --- Formulaires de création (séance / terrain, P6.3) --- */
-.formulaire { display: grid; gap: .9rem; max-width: 520px; }
-.champ { display: grid; gap: .3rem; }
-.champ label { font-weight: 600; font-size: .9rem; color: #cfe6da; }
-.champ input, .champ select, .champ textarea {
-  background: var(--fond-2); color: var(--texte); font: inherit;
-  border: 1px solid #ffffff1f; border-radius: 8px; padding: .55rem .7rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .player-card {
+    transform: none !important;
+  }
 }
-.champ textarea { min-height: 4.5rem; resize: vertical; }
-.formulaire button {
-  justify-self: start; background: var(--vert); color: #fff; border: none;
-  border-radius: 999px; padding: .6rem 1.3rem; font-weight: 700; cursor: pointer;
-}
-.formulaire button:hover { background: var(--vert-clair); }
-.erreurs { list-style: none; display: grid; gap: .3rem; color: #ff9b9b; }
-.succes { color: var(--vert-clair); font-weight: 600; }
-
-/* --- Écran de fin de séance : notation des présents (P6.4) --- */
-.bouton {
-  display: inline-block; background: var(--vert); color: #fff; text-decoration: none;
-  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700;
-}
-.bouton:hover { background: var(--vert-clair); }
-.notation { list-style: none; display: grid; gap: 1rem; max-width: 560px; }
-.notation__fieldset { border: 1px solid #ffffff1f; border-radius: 12px; padding: 1rem 1.1rem; display: grid; gap: .8rem; }
-.notation__joueur { display: flex; align-items: center; gap: .5rem; font-weight: 700; padding: 0 .3rem; }
-.notation__avatar { width: 1.8rem; height: 1.8rem; border-radius: 50%; object-fit: cover; }
-.notation__axes { display: grid; gap: .6rem; }
-.notation__curseur { display: flex; align-items: center; gap: .6rem; }
-.notation__curseur input[type="range"] { flex: 1; }
-.notation__val { font-weight: 900; min-width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
-.notation__fair { border-top: 1px solid #ffffff14; padding-top: .6rem; }
-.notation__fieldset button {
-  justify-self: start; background: var(--vert); color: #fff; border: none;
-  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700; cursor: pointer;
-}
-.notation__fieldset button:hover { background: var(--vert-clair); }
-
-/* --- Réglages d'alertes (P6.6) --- */
-.champ__libelle { font-weight: 600; font-size: .9rem; color: #cfe6da; }
-/* Bouton « effacer le centre » : style discret (pas la pilule du formulaire). */
-.formulaire button.lien-action {
-  background: none; color: var(--vert-clair); padding: 0; border-radius: 0;
-  font-weight: 600; text-decoration: underline; cursor: pointer;
-}
-.formulaire button.lien-action:hover { background: none; color: var(--vert); }
-.alerte {
-  display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
-  background: var(--fond-2); border: 1px solid #ffffff1f; border-radius: 10px;
-  padding: .6rem .8rem;
-}
-.alerte__libelle { font-weight: 700; }
-.alerte__zone { color: #9fbfad; font-size: .9rem; }
-.alerte__supprimer {
-  margin-left: auto; background: none; color: #ff9b9b; border: 1px solid #ff9b9b40;
-  border-radius: 999px; padding: .35rem .9rem; font-weight: 700; cursor: pointer;
-}
-.alerte__supprimer:hover { background: #ff9b9b1a; }
-
-/* --- Bandeau d'installation PWA (P7.1) --- */
-/* Barre flottante en bas d'écran : invite Android (bouton) ou instructions iOS.
-   `position: fixed` pour rester visible quel que soit le défilement de la page. */
-.install {
-  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
-  z-index: 20; width: min(640px, calc(100vw - 1.5rem));
-  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
-  background: var(--fond-2); border: 1px solid var(--vert);
-  border-radius: 14px; padding: .7rem .9rem;
-  box-shadow: 0 12px 32px #000a;
-}
-.install__icone { font-size: 1.4rem; line-height: 1; }
-.install__texte { flex: 1; min-width: 12rem; color: #cfe6da; font-size: .9rem; }
-.install__texte strong { color: var(--texte); }
-.install__bouton {
-  background: var(--vert); color: #fff; border: none; cursor: pointer;
-  border-radius: 999px; padding: .5rem 1.1rem; font-weight: 700; white-space: nowrap;
-}
-.install__bouton:hover { background: var(--vert-clair); }
-.install__fermer {
-  background: none; border: none; color: #9fbfad; cursor: pointer;
-  font-size: 1.3rem; line-height: 1; padding: 0 .25rem;
-}
-.install__fermer:hover { color: var(--texte); }
-
-/* --- Bloc « Notifications push » des réglages d'alertes (P7.2) --- */
-.notifs {
-  display: grid; gap: .6rem;
-  background: var(--fond-2); border: 1px solid #ffffff14;
-  border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem;
-}
-.notifs__bouton {
-  justify-self: start;
-  background: var(--vert); color: #fff; border: none; cursor: pointer;
-  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700;
-}
-.notifs__bouton:hover { background: var(--vert-clair); }
-.notifs__bouton:disabled { opacity: .6; cursor: progress; }
-.notifs__note { font-size: .8rem; opacity: .85; }

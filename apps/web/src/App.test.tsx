@@ -49,9 +49,13 @@ describe("navigation entre les pages", () => {
     const user = userEvent.setup();
     renderApp(["/"]);
 
+    // Les deux pages de création s'atteignent via le FAB central « Créer », qui
+    // ouvre un menu d'actions (nav à onglets en bas, cf. Layout).
+    await user.click(screen.getByRole("button", { name: "Créer" }));
     await user.click(screen.getByRole("link", { name: "Créer une séance" }));
     expect(heading(/créer une séance/i)).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Créer" }));
     await user.click(screen.getByRole("link", { name: "Créer un terrain" }));
     expect(heading(/créer un terrain/i)).toBeInTheDocument();
 

@@ -37,7 +37,10 @@ export function PlayerCard({
   return (
     <div
       ref={ref}
-      className="player-card"
+      className={
+        "player-card " +
+        (enCalibration ? "player-card--calibration" : "player-card--calibree")
+      }
       onPointerMove={onMove}
       onPointerLeave={() => setTilt({ x: 0, y: 0 })}
       style={{ transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}

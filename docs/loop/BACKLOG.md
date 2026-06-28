@@ -85,6 +85,20 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 - [blocked] **P10.3** Isochrones réelles (si dépendance externe acceptée).
 - [blocked] **P10.4** App iOS native (si l'on accepte les 99 $/an Apple).
 
+## P11 — Design & polish (directive humaine)
+
+> Direction artistique **« Lagon & Gazon »** (`DESIGN.md`, source de vérité) :
+> foot du soir antillais, surfaces claires/énergiques, **carte FIFA = joyau**,
+> layout app-native (barre d'onglets EN BAS), voix FR. Vérifié au navigateur
+> (Playwright, mobile 390 + desktop 1280 + 360px sans débordement).
+
+- [x] **P11.0** Fondation (thème, fonts, nav onglets bas, composants, carte FIFA). _Fait (it. 42) :_ `DESIGN.md` (système : palette hex nommée, échelle typo, composants, motion, voix). Thème `styles.css` réécrit en **tokens `:root`** (palette gazon/lagon/mangue/hibiscus/soleil/encre/sable/nuit, rayons, ombres douces teintées, espacement 4px, durées de motion, familles de polices). **Fonts self-hosted** (`@fontsource/archivo` + `@fontsource/hanken-grotesk`, sous-ensembles latins, importées dans `main.tsx`) ⇒ Display = Archivo, Corps = Hanken. **Barre d'onglets EN BAS** (`Layout.tsx`) : Séances · Carte · **Créer (FAB central + menu Séance/Terrain)** · Profil · Alertes (icônes SVG inline, libellés stables = contrat des tests RTL préservé). **Couche de composants** (classes re-stylées) : `.bouton`/`.bouton-secondaire`/`.lien-action`, champs + focus visible, **cards** (`.seance`/`.alerte`/`.notifs`/`.formulaire`), **chips** (éclairage lagon) + **jauge en pilule** (gazon), **badge** calibration (soleil), états `.hint`/`.vide`/`.erreur`/`.hors-ligne`/`.succes` harmonisés (voix FR invitante). **Carte FIFA `PlayerCard`** enrichie : dégradé `--nuit`, liseré/halo **or** « calibrée » vs accent **lagon** « en calibration » (badge soleil), grand OVR Archivo tabulaire, 5 axes en grille, **Fair-play séparé**, sheen holographique + parallaxe (`prefers-reduced-motion` respecté), filigrane « SWE ». Page de démo `DemoCartePage` (`/demo/carte`, **DEV uniquement**) pour voir la carte sans session. **Garde-fous :** `typecheck` vert, **150 tests verts** (1 test de présentation adapté : `App.test.tsx` ouvre le FAB avant les liens de création), `build` PWA OK (fonts incluses, precache 9 entrées). Captures Playwright dans le scratchpad (hors repo).
+- [ ] **P11.1** Liste + carte + détail séance (chips ☀/🌙 jour/soir, jauge animée/remplie, marqueurs, détail soigné).
+- [ ] **P11.2** Formulaires (créer séance/terrain) : groupes, aide contextuelle, validation visuelle, aperçu photo.
+- [ ] **P11.3** Profil + notation : carte en contexte, curseurs de notation soignés, micro-feedback.
+- [ ] **P11.4** Alertes + install + états vides/offline : empty states illustrés, bandeau install, ton offline.
+- [ ] **P11.5** Marqueurs carte + ballon glTF (P5.6) : pins « actifs » pulsants, ballon 3D léger sur séance active.
+
 ## P3 — addenda (à arbitrer)
 
 - [ ] **P3.5** Cycle de réévaluation : `recomputeCarte` moyenne TOUTES les notes (pas seulement depuis la dernière réévaluation) et ne remet jamais `reevaluationDemandee=false` après recalibration → la nouvelle calibration ne « remplace » pas l'ancienne (contraire à CONTEXT › Réévaluation) et un joueur réévalué reste à noter indéfiniment. _Fait quand :_ après réévaluation, seules les notes du nouveau cycle comptent et le flag se purge à la recalibration (≥ seuil). **Nécessite une décision de conception (colonne de cycle / timestamp de réévaluation = changement de schéma) → à arbitrer par l'humain.**
