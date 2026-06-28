@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import { InstallPrompt } from "./InstallPrompt.js";
 
 /**
  * Liens de la barre de navigation, présents sur toutes les pages. Le détail
@@ -42,6 +43,7 @@ export function Layout() {
       <main>
         <Outlet />
       </main>
+      <InstallPrompt />
     </div>
   );
 }

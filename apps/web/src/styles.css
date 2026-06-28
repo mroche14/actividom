@@ -194,3 +194,28 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
   border-radius: 999px; padding: .35rem .9rem; font-weight: 700; cursor: pointer;
 }
 .alerte__supprimer:hover { background: #ff9b9b1a; }
+
+/* --- Bandeau d'installation PWA (P7.1) --- */
+/* Barre flottante en bas d'écran : invite Android (bouton) ou instructions iOS.
+   `position: fixed` pour rester visible quel que soit le défilement de la page. */
+.install {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+  z-index: 20; width: min(640px, calc(100vw - 1.5rem));
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  background: var(--fond-2); border: 1px solid var(--vert);
+  border-radius: 14px; padding: .7rem .9rem;
+  box-shadow: 0 12px 32px #000a;
+}
+.install__icone { font-size: 1.4rem; line-height: 1; }
+.install__texte { flex: 1; min-width: 12rem; color: #cfe6da; font-size: .9rem; }
+.install__texte strong { color: var(--texte); }
+.install__bouton {
+  background: var(--vert); color: #fff; border: none; cursor: pointer;
+  border-radius: 999px; padding: .5rem 1.1rem; font-weight: 700; white-space: nowrap;
+}
+.install__bouton:hover { background: var(--vert-clair); }
+.install__fermer {
+  background: none; border: none; color: #9fbfad; cursor: pointer;
+  font-size: 1.3rem; line-height: 1; padding: 0 .25rem;
+}
+.install__fermer:hover { color: var(--texte); }

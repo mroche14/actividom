@@ -61,7 +61,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P7 — PWA & offline
 
-- [ ] **P7.1** Icônes PWA (192/512) + écran d'installation. _Fait quand :_ build PWA sans warning d'icône ; installable.
+- [x] **P7.1** Icônes PWA (192/512) + écran d'installation. _Fait quand :_ build PWA sans warning d'icône ; installable.
 - [ ] **P7.2** Permission push + abonnement depuis l'UI (incl. parcours iOS « écran d'accueil »). _Fait quand :_ l'utilisateur peut activer les notifs et reçoit un test.
 - [ ] **P7.3** Cache offline des données lues (séances récentes) pour les terrains à mauvaise couverture. _Fait quand :_ l'app affiche la dernière liste connue hors-ligne.
 
