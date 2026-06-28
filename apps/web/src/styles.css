@@ -135,3 +135,20 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
 .inscrits { list-style: none; display: grid; gap: .3rem; }
 .inscrits li { background: var(--fond-2); border: 1px solid #ffffff14; border-radius: 8px; padding: .35rem .6rem; }
 .erreur { color: #ff9b9b; }
+
+/* --- Formulaires de création (séance / terrain, P6.3) --- */
+.formulaire { display: grid; gap: .9rem; max-width: 520px; }
+.champ { display: grid; gap: .3rem; }
+.champ label { font-weight: 600; font-size: .9rem; color: #cfe6da; }
+.champ input, .champ select, .champ textarea {
+  background: var(--fond-2); color: var(--texte); font: inherit;
+  border: 1px solid #ffffff1f; border-radius: 8px; padding: .55rem .7rem;
+}
+.champ textarea { min-height: 4.5rem; resize: vertical; }
+.formulaire button {
+  justify-self: start; background: var(--vert); color: #fff; border: none;
+  border-radius: 999px; padding: .6rem 1.3rem; font-weight: 700; cursor: pointer;
+}
+.formulaire button:hover { background: var(--vert-clair); }
+.erreurs { list-style: none; display: grid; gap: .3rem; color: #ff9b9b; }
+.succes { color: var(--vert-clair); font-weight: 600; }
