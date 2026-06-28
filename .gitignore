@@ -11,6 +11,10 @@ build/
 .DS_Store
 coverage/
 
+# Artefacts de boucle / outils (captures, snapshots Playwright) — hors repo
+scratchpad/
+.playwright-mcp/
+
 # Capacitor / Android
 mobile/android/
 mobile/ios/
