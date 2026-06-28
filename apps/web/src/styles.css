@@ -1035,6 +1035,171 @@ main {
   box-shadow: var(--ombre-s);
 }
 
+/* ---------------------------------------------------------------------
+   Pages de création (terrain / séance) : formulaire en groupes, aide
+   contextuelle, validation visuelle par champ, aperçu photo soigné.
+   Tout est scopé `.page--formulaire` pour ne pas toucher les autres
+   formulaires (ex. Alertes) qui partagent la classe `.formulaire`.
+   --------------------------------------------------------------------- */
+.page--formulaire {
+  gap: var(--esp-3);
+}
+.form-intro {
+  margin-top: calc(-1 * var(--esp-2));
+  max-width: 560px;
+  color: var(--encre-doux);
+}
+.page--formulaire .formulaire {
+  max-width: 560px;
+  gap: var(--esp-5);
+}
+
+/* Groupes de champs : fieldset dépouillé + légende « overline » colorée,
+   séparés par un mince filet. */
+.form-groupe {
+  display: grid;
+  gap: var(--esp-4);
+  border: 0;
+  /* évite le min-width intrinsèque des <fieldset> (sinon débordement à 360px) */
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+}
+.form-groupe + .form-groupe {
+  border-top: 1px solid var(--ligne);
+  padding-top: var(--esp-5);
+}
+.form-groupe__titre {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  font-family: var(--police-corps);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gazon-deep);
+}
+.form-groupe__titre::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: linear-gradient(145deg, var(--gazon-clair), var(--gazon));
+}
+
+/* Deux colonnes (lat/lng), repliées sur les très petits écrans. */
+.form-grille-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--esp-4);
+}
+/* Sans ça, le min-width intrinsèque des <input type=number> empêche les
+   colonnes de rétrécir → débordement horizontal sous 400px. */
+.form-grille-2 > .champ {
+  min-inline-size: 0;
+}
+.form-grille-2 > .champ input {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  .form-grille-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* État d'erreur d'un champ : teinte hibiscus (bordure + voile) + message. */
+.page--formulaire .champ--erreur input,
+.page--formulaire .champ--erreur select,
+.page--formulaire .champ--erreur textarea {
+  border-color: var(--hibiscus);
+  background: var(--hibiscus-voile);
+}
+.page--formulaire .champ--erreur input:focus,
+.page--formulaire .champ--erreur select:focus,
+.page--formulaire .champ--erreur textarea:focus {
+  border-color: var(--hibiscus);
+  box-shadow: 0 0 0 3px var(--hibiscus-voile);
+}
+.champ__erreur {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  color: color-mix(in srgb, var(--hibiscus) 55%, var(--encre));
+  font-size: var(--tx-petit);
+  font-weight: 600;
+}
+.champ__erreur::before {
+  content: "⚠";
+  font-weight: 700;
+}
+
+/* Bandeau récapitulatif d'erreurs (role=alert) : teinte hibiscus douce. */
+.form-alerte {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  background: var(--hibiscus-voile);
+  border: 1px solid color-mix(in srgb, var(--hibiscus) 45%, transparent);
+  border-radius: var(--r-s);
+  padding: 0.7rem 0.85rem;
+  color: color-mix(in srgb, var(--hibiscus) 55%, var(--encre));
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.form-alerte__icone {
+  line-height: 1.35;
+}
+.form-alerte ul {
+  list-style: none;
+  display: grid;
+  gap: 0.2rem;
+}
+
+/* Bouton primaire pleine largeur, proéminent (CTA « Créer … »). */
+.page--formulaire .formulaire button[type="submit"].bouton--bloc {
+  justify-self: stretch;
+  width: 100%;
+  padding: 0.85rem 1.4rem;
+  font-size: 1.05rem;
+  margin-top: var(--esp-1);
+}
+
+/* Zone photo : aperçu encadré ou placeholder pointillé + légende phase 2. */
+.photo-zone {
+  display: grid;
+  gap: var(--esp-3);
+  justify-items: start;
+}
+.photo-vide {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 140px;
+  color: var(--encre-doux);
+  font-size: 0.9rem;
+  background: var(--sable);
+  border: 1.5px dashed color-mix(in srgb, var(--lagon) 35%, var(--ligne));
+  border-radius: var(--r-m);
+}
+.photo-vide__icone {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+.photo-apercu {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+}
+.photo-apercu__note {
+  color: var(--encre-doux);
+  font-size: var(--tx-petit);
+}
+
 /* =====================================================================
    Notation (fin de séance)
    ===================================================================== */

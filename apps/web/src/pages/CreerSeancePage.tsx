@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { createSeanceSchema } from "@swe/shared";
 import { api } from "../lib/api.js";
-import { messagesZod } from "../lib/zodErreurs.js";
 import type { Terrain } from "../lib/seances.js";
 
 /**
@@ -15,6 +14,14 @@ function toIsoUtc(local: string): string {
   const d = new Date(local);
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
+
+/** Messages d'erreur FR, par champ (le texte brut de zod est en anglais). */
+const MSG_CHAMP_SEANCE: Record<string, string> = {
+  terrainId: "Choisis un terrain.",
+  debut: "Choisis une date et une heure valides.",
+  joueurIdeal: "Entre 2 et 40 joueurs (nombre entier).",
+  description: "Description trop longue (1000 caractères maximum).",
+};
 
 /**
  * Créer une séance (route `/seances/nouvelle`). Le `<select>` de terrain est
@@ -30,8 +37,19 @@ export function CreerSeancePage() {
   const [debut, setDebut] = useState("");
   const [joueurIdeal, setJoueurIdeal] = useState("");
   const [description, setDescription] = useState("");
-  const [erreurs, setErreurs] = useState<string[]>([]);
+  // Erreurs par champ (teinte hibiscus + message sous le champ) et erreurs de
+  // niveau formulaire (401, réseau…) regroupées dans le bandeau `role="alert"`.
+  const [champErreurs, setChampErreurs] = useState<Record<string, string>>({});
+  const [erreursGenerales, setErreursGenerales] = useState<string[]>([]);
   const [succes, setSucces] = useState<string | null>(null);
+
+  const aDesErreurs =
+    erreursGenerales.length > 0 || Object.keys(champErreurs).length > 0;
+
+  /** `aria-describedby` d'un champ : son aide + son éventuelle erreur. */
+  function decritPar(id: string): string {
+    return champErreurs[id] ? `${id}-hint ${id}-erreur` : `${id}-hint`;
+  }
 
   useEffect(() => {
     let annule = false;
@@ -50,11 +68,12 @@ export function CreerSeancePage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setErreurs([]);
+    setChampErreurs({});
+    setErreursGenerales([]);
     setSucces(null);
 
     if (!terrainId) {
-      setErreurs(["Choisis un terrain."]);
+      setChampErreurs({ terrainId: MSG_CHAMP_SEANCE.terrainId! });
       return;
     }
 
@@ -67,7 +86,15 @@ export function CreerSeancePage() {
 
     const parsed = createSeanceSchema.safeParse(payload);
     if (!parsed.success) {
-      setErreurs(messagesZod(parsed.error));
+      const champs: Record<string, string> = {};
+      const generales: string[] = [];
+      for (const issue of parsed.error.issues) {
+        const id = typeof issue.path[0] === "string" ? issue.path[0] : null;
+        if (id && id in MSG_CHAMP_SEANCE) champs[id] ??= MSG_CHAMP_SEANCE[id]!;
+        else generales.push("Vérifie les informations saisies.");
+      }
+      setChampErreurs(champs);
+      setErreursGenerales(generales);
       return;
     }
 
@@ -77,77 +104,155 @@ export function CreerSeancePage() {
       navigate("/");
     } catch (err) {
       if (err instanceof Error && err.message.includes("401")) {
-        setErreurs(["Connecte-toi pour créer une séance."]);
+        setErreursGenerales(["Connecte-toi pour créer une séance."]);
       } else {
-        setErreurs(["Impossible de créer la séance. Réessaie."]);
+        setErreursGenerales(["Impossible de créer la séance. Réessaie."]);
       }
     }
   }
 
   return (
-    <section className="page">
+    <section className="page page--formulaire">
       <h1>Créer une séance</h1>
+      <p className="form-intro">
+        Propose un créneau sur un terrain : les joueurs autour le verront sur la
+        carte et pourront s'inscrire.
+      </p>
 
       <form className="formulaire" onSubmit={onSubmit} noValidate>
-        <div className="champ">
-          <label htmlFor="terrainId">Terrain</label>
-          <select
-            id="terrainId"
-            value={terrainId}
-            onChange={(e) => setTerrainId(e.target.value)}
-          >
-            <option value="">
-              {terrains === null ? "Chargement…" : "— Choisis un terrain —"}
-            </option>
-            {(terrains ?? []).map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.commune ? `${t.nom} — ${t.commune}` : t.nom}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="champ">
-          <label htmlFor="debut">Date et heure</label>
-          <input
-            id="debut"
-            type="datetime-local"
-            value={debut}
-            onChange={(e) => setDebut(e.target.value)}
-          />
-        </div>
-
-        <div className="champ">
-          <label htmlFor="joueurIdeal">Nombre idéal de joueurs (optionnel)</label>
-          <input
-            id="joueurIdeal"
-            type="number"
-            min={2}
-            max={40}
-            value={joueurIdeal}
-            onChange={(e) => setJoueurIdeal(e.target.value)}
-          />
-        </div>
-
-        <div className="champ">
-          <label htmlFor="description">Description (optionnel)</label>
-          <textarea
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-
-        {erreurs.length > 0 && (
-          <ul className="erreurs" role="alert">
-            {erreurs.map((msg) => (
-              <li key={msg}>{msg}</li>
-            ))}
-          </ul>
+        {aDesErreurs && (
+          <div className="form-alerte" role="alert">
+            <span className="form-alerte__icone" aria-hidden="true">
+              ⚠️
+            </span>
+            <div>
+              {erreursGenerales.length > 0 ? (
+                erreursGenerales.length === 1 ? (
+                  <p>{erreursGenerales[0]}</p>
+                ) : (
+                  <ul>
+                    {erreursGenerales.map((msg) => (
+                      <li key={msg}>{msg}</li>
+                    ))}
+                  </ul>
+                )
+              ) : (
+                <p>Quelques champs sont à corriger — vois le détail ci-dessous.</p>
+              )}
+            </div>
+          </div>
         )}
+
+        <fieldset className="form-groupe">
+          <legend className="form-groupe__titre">Terrain</legend>
+          <div
+            className={`champ${champErreurs.terrainId ? " champ--erreur" : ""}`}
+          >
+            <label htmlFor="terrainId">Terrain</label>
+            <select
+              id="terrainId"
+              value={terrainId}
+              onChange={(e) => setTerrainId(e.target.value)}
+              aria-invalid={champErreurs.terrainId ? true : undefined}
+              aria-describedby={decritPar("terrainId")}
+            >
+              <option value="">
+                {terrains === null ? "Chargement…" : "— Choisis un terrain —"}
+              </option>
+              {(terrains ?? []).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.commune ? `${t.nom} — ${t.commune}` : t.nom}
+                </option>
+              ))}
+            </select>
+            <p className="hint" id="terrainId-hint">
+              Le lieu de la séance. Crée d'abord le terrain s'il manque.
+            </p>
+            {champErreurs.terrainId && (
+              <p className="champ__erreur" id="terrainId-erreur">
+                {champErreurs.terrainId}
+              </p>
+            )}
+          </div>
+        </fieldset>
+
+        <fieldset className="form-groupe">
+          <legend className="form-groupe__titre">Quand</legend>
+          <div className={`champ${champErreurs.debut ? " champ--erreur" : ""}`}>
+            <label htmlFor="debut">Date et heure</label>
+            <input
+              id="debut"
+              type="datetime-local"
+              value={debut}
+              onChange={(e) => setDebut(e.target.value)}
+              aria-invalid={champErreurs.debut ? true : undefined}
+              aria-describedby={decritPar("debut")}
+            />
+            <p className="hint" id="debut-hint">
+              Heure locale Guadeloupe.
+            </p>
+            {champErreurs.debut && (
+              <p className="champ__erreur" id="debut-erreur">
+                {champErreurs.debut}
+              </p>
+            )}
+          </div>
+        </fieldset>
+
+        <fieldset className="form-groupe">
+          <legend className="form-groupe__titre">Détails</legend>
+          <div
+            className={`champ${champErreurs.joueurIdeal ? " champ--erreur" : ""}`}
+          >
+            <label htmlFor="joueurIdeal">Nombre idéal de joueurs (optionnel)</label>
+            <input
+              id="joueurIdeal"
+              type="number"
+              min={2}
+              max={40}
+              inputMode="numeric"
+              value={joueurIdeal}
+              onChange={(e) => setJoueurIdeal(e.target.value)}
+              aria-invalid={champErreurs.joueurIdeal ? true : undefined}
+              aria-describedby={decritPar("joueurIdeal")}
+            />
+            <p className="hint" id="joueurIdeal-hint">
+              Jauge indicative, ne bloque jamais l'inscription (2 à 40).
+            </p>
+            {champErreurs.joueurIdeal && (
+              <p className="champ__erreur" id="joueurIdeal-erreur">
+                {champErreurs.joueurIdeal}
+              </p>
+            )}
+          </div>
+
+          <div
+            className={`champ${champErreurs.description ? " champ--erreur" : ""}`}
+          >
+            <label htmlFor="description">Description (optionnel)</label>
+            <textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              aria-invalid={champErreurs.description ? true : undefined}
+              aria-describedby={decritPar("description")}
+            />
+            <p className="hint" id="description-hint">
+              Niveau attendu, format (5v5…), ce qu'il faut apporter.
+            </p>
+            {champErreurs.description && (
+              <p className="champ__erreur" id="description-erreur">
+                {champErreurs.description}
+              </p>
+            )}
+          </div>
+        </fieldset>
+
         {succes && <p className="succes">{succes}</p>}
 
-        <button type="submit">Créer la séance</button>
+        <button type="submit" className="bouton--bloc">
+          Créer la séance
+        </button>
       </form>
     </section>
   );
