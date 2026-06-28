@@ -47,7 +47,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P5 — Carte & tuiles (gratuit à vie)
 
 - [x] **P5.1** Pipeline tuiles **Protomaps** Guadeloupe → `.pmtiles` sur **R2**, servi par le Worker. _Fait quand :_ une route Worker sert les tuiles depuis R2. (Dépend de l'accès R2.)
-- [ ] **P5.2** `MapView` bascule sur le style Protomaps/R2 (au lieu des tuiles de démo). _Fait quand :_ la carte rend la Guadeloupe depuis R2.
+- [x] **P5.2** `MapView` bascule sur le style Protomaps/R2 (au lieu des tuiles de démo). _Fait (it. 23) :_ `MapView` rend la Guadeloupe depuis le `.pmtiles` R2 via le protocole `pmtiles://` (proxy Vite `/tiles`→Worker `--remote` en dev) ; vérifié au navigateur headless (WebGL réel) — terres/mer + libellés FR, requêtes `/tiles/guadeloupe.pmtiles` en 206. Deps : maplibre-gl v5, pmtiles, @protomaps/basemaps. CORS Range cross-origin prod → P9.
 - [ ] **P5.3** Marqueurs de séances sur la carte + modèle glTF léger (ballon) sur les séances actives. _Fait quand :_ les séances à venir apparaissent géolocalisées ; perf OK.
 
 ## P6 — Front (UX)

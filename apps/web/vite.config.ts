@@ -25,5 +25,14 @@ export default defineConfig({
       },
     }),
   ],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // En dev, MapLibre charge `pmtiles:///tiles/guadeloupe.pmtiles` same-origin
+    // (:5173) ; on proxifie `/tiles` vers le Worker (:8787) qui sert le `.pmtiles`
+    // depuis R2. Same-origin → pas de CORS sur les requêtes Range. En prod, front
+    // et Worker seront sur des domaines distincts : le CORS Range sera traité en P9.
+    proxy: {
+      "/tiles": { target: "http://localhost:8787", changeOrigin: true },
+    },
+  },
 });
