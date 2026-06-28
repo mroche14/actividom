@@ -67,7 +67,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P8 — Mobile (Capacitor Android)
 
-- [ ] **P8.1** `cap add android` + sync du build web. _Fait quand :_ projet Android généré, `cap sync` OK.
+- [x] **P8.1** `cap add android` + sync du build web. _Fait (it. 34) :_ projet Android généré (`cap add android`, Capacitor 6.2.1, exit 0) puis synchronisé (`cap sync android`, exit 0 « Sync finished ») — sans Java/SDK (scaffold = copie du template `node_modules/@capacitor/android` + copie du `webDir`, aucun build gradle). `webDir` = `../apps/web/dist` (build PWA via `pnpm --filter @swe/web build`) ; `appId=com.swe.guadeloupe`, `appName=SWE`. 3 plugins détectés (camera/geolocation/push-notifications). `mobile/android/app/src/main/assets/public` peuplé du build web. **`mobile/android/` est généré + synchronisé localement mais NON versionné** : ignoré par le `.gitignore` racine (`mobile/android/`, choix délibéré et commenté du scaffold) — projet régénérable en ~60 ms via `cap add android` ; source de vérité = `capacitor.config.ts` + build web + plugins. Build APK/émulateur = P8.2/P8.3 ; toute personnalisation native à persister (AndroidManifest, icônes…) sera réévaluée à ce moment-là.
 - [ ] **P8.2** Plugins natifs : Geolocation (« près de moi »), Camera (photo terrain). _Fait quand :_ permissions déclarées, appels fonctionnels.
 - [ ] **P8.3** Push natives Android (FCM) en complément du Web Push. _Fait quand :_ une notif arrive sur un appareil/émulateur Android.
 
