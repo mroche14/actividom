@@ -1457,59 +1457,157 @@ main {
 }
 
 /* =====================================================================
-   Réglages d'alertes
+   Réglages d'alertes (page /alertes : notifs + liste + formulaire)
    ===================================================================== */
 
+/* La page combine trois encarts qui respirent (notifs, liste, création). */
+.page--alertes {
+  gap: var(--esp-5);
+}
+.page--alertes > .form-intro {
+  margin-top: calc(-1 * var(--esp-2));
+}
+.alertes-section {
+  display: grid;
+  gap: var(--esp-3);
+}
+
+/* Liste des alertes : cards pleine largeur (une par ligne), pas la grille séances. */
+.alertes-cards {
+  list-style: none;
+  display: grid;
+  gap: var(--esp-3);
+}
+
+/* Une alerte = card claire : corps (libellé + zone) à gauche, action à droite. */
 .alerte {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
+  gap: var(--esp-3);
   background: var(--blanc);
   border: 1px solid var(--ligne);
-  border-radius: var(--r-m);
-  padding: 0.75rem 1rem;
-  box-shadow: var(--ombre-s);
+  border-radius: var(--r-l);
+  padding: var(--esp-4);
+  box-shadow: var(--ombre-m);
+  transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease);
+}
+.alerte:hover {
+  border-color: color-mix(in srgb, var(--lagon) 45%, var(--ligne));
+  box-shadow: var(--ombre-l);
+}
+.alerte__corps {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
 }
 .alerte__libelle {
-  font-weight: 700;
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
 }
 .alerte__libelle::before {
   content: "🔔";
-  font-size: 0.95em;
+  font-size: 0.9em;
 }
 .alerte__zone {
   color: var(--encre-doux);
   font-size: 0.9rem;
 }
+/* « Supprimer » : discret (contour hibiscus) mais cible tactile ≥ 44px. */
 .alerte__supprimer {
-  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   color: var(--hibiscus);
-  border: 1px solid color-mix(in srgb, var(--hibiscus) 35%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--hibiscus) 32%, transparent);
   border-radius: var(--r-pill);
-  padding: 0.35rem 0.9rem;
+  padding: 0.4rem 1rem;
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
-  transition: background var(--dur-1) var(--ease);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 .alerte__supprimer:hover {
   background: var(--hibiscus-voile);
+  border-color: color-mix(in srgb, var(--hibiscus) 50%, transparent);
 }
 
-/* Bloc « Notifications push ». */
+/* Le formulaire occupe toute la largeur du conteneur (aligné aux encarts
+   notifs/liste ci-dessus, qui s'étendent jusqu'à 720px). */
+.page--alertes .formulaire {
+  max-width: none;
+}
+
+/* Formulaire de création : submit pleine largeur + aide de champ + centre choisi.
+   (`.bouton--bloc` est scopé aux pages de formulaire ; on le reprend ici.) */
+.page--alertes .formulaire button[type="submit"].bouton--bloc {
+  justify-self: stretch;
+  width: 100%;
+  padding: 0.85rem 1.4rem;
+  font-size: 1.05rem;
+  margin-top: var(--esp-1);
+}
+.champ__aide {
+  margin-top: calc(-1 * 0.15rem);
+  color: var(--encre-doux);
+  font-size: var(--tx-petit);
+}
+
+/* Confirmation du centre placé sur la carte : pastille gazon + coords lisibles. */
+.centre-choisi {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+  padding: 0.55rem 0.8rem;
+  background: var(--gazon-voile);
+  border: 1px solid color-mix(in srgb, var(--gazon) 30%, transparent);
+  border-radius: var(--r-s);
+  color: var(--encre);
+  font-size: 0.9rem;
+}
+.centre-choisi__pin {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.centre-choisi__coord {
+  flex: 1;
+  min-width: 0;
+}
+.centre-choisi__coord strong {
+  font-variant-numeric: tabular-nums;
+}
+.centre-choisi .lien-action {
+  flex: 0 0 auto;
+}
+
+/* Bloc « Notifications push » : encart clair, en-tête avec cloche. */
 .notifs {
   display: grid;
   gap: 0.6rem;
   background: var(--blanc);
   border: 1px solid var(--ligne);
+  border-left: 4px solid var(--hibiscus);
   border-radius: var(--r-l);
   padding: var(--esp-5);
   box-shadow: var(--ombre-m);
+}
+.notifs h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.notifs h2::before {
+  content: "🔔";
+  font-size: 1rem;
+  line-height: 1;
 }
 .notifs__note {
   font-size: 0.78rem;
@@ -1539,14 +1637,26 @@ main {
   box-shadow: var(--ombre-l);
 }
 .install__icone {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   line-height: 1;
+  filter: drop-shadow(0 2px 4px rgba(10, 32, 26, 0.18));
 }
-.install__texte {
+.install__corps {
   flex: 1;
   min-width: 11rem;
+  display: grid;
+  gap: 0.1rem;
+}
+.install__titre {
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  color: var(--encre);
+}
+.install__texte {
   color: var(--encre-doux);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 .install__texte strong {
   color: var(--encre);

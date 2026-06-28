@@ -77,7 +77,7 @@ describe("AlertesPage", () => {
     mockGet.mockResolvedValue([]);
     mockPost.mockResolvedValue({ id: "n1", libelle: null, centreLat: 16.24, centreLng: -61.53, rayonKm: 35, communes: null });
     render(<AlertesPage />);
-    await screen.findByText("Aucune alerte pour le moment.");
+    await screen.findByText(/aucune alerte/i);
 
     // Simule le clic-carte (centre) puis saisit 60 minutes.
     fireEvent.click(screen.getByRole("button", { name: "Choisir ce centre" }));
@@ -98,7 +98,7 @@ describe("AlertesPage", () => {
     mockGet.mockResolvedValue([]);
     mockPost.mockResolvedValue({ id: "n2", libelle: null, centreLat: null, centreLng: null, rayonKm: null, communes: JSON.stringify([COMMUNE]) });
     render(<AlertesPage />);
-    await screen.findByText("Aucune alerte pour le moment.");
+    await screen.findByText(/aucune alerte/i);
 
     await userEvent.selectOptions(screen.getByLabelText(/Communes/), COMMUNE);
     fireEvent.click(screen.getByRole("button", { name: "Créer l'alerte" }));
@@ -112,7 +112,7 @@ describe("AlertesPage", () => {
   it("bloque une alerte sans zone (ni centre+rayon, ni commune) : message refine, aucun POST", async () => {
     mockGet.mockResolvedValue([]);
     render(<AlertesPage />);
-    await screen.findByText("Aucune alerte pour le moment.");
+    await screen.findByText(/aucune alerte/i);
 
     // Rien de renseigné ⇒ le refine zod doit rejeter.
     fireEvent.click(screen.getByRole("button", { name: "Créer l'alerte" }));
@@ -126,7 +126,7 @@ describe("AlertesPage", () => {
     mockGet.mockResolvedValue([]);
     mockPost.mockRejectedValue(new Error("API 401"));
     render(<AlertesPage />);
-    await screen.findByText("Aucune alerte pour le moment.");
+    await screen.findByText(/aucune alerte/i);
 
     fireEvent.click(screen.getByRole("button", { name: "Choisir ce centre" }));
     fireEvent.change(screen.getByLabelText("Rayon (minutes)"), { target: { value: "60" } });

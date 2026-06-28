@@ -193,7 +193,8 @@ export function MapView({ seances = [], onSeanceSelect, onPickCenter }: MapViewP
 
         const { lat, lng } = e.lngLat;
         if (!centreMarkerRef.current) {
-          centreMarkerRef.current = new maplibregl.Marker({ color: "#2563eb" });
+          // Marqueur de centre au ton de la marque (vert gazon, cf. DESIGN.md).
+          centreMarkerRef.current = new maplibregl.Marker({ color: "#12a150" });
         }
         centreMarkerRef.current.setLngLat([lng, lat]).addTo(map);
         onPickCenterRef.current({ lat, lng });

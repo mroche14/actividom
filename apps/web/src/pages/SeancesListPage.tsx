@@ -89,7 +89,9 @@ export function SeancesListPage() {
       {erreur && <p role="alert" className="erreur">{erreur}</p>}
       {repli && (
         <p role="status" className="hors-ligne">
-          Hors-ligne — dernière liste connue ({formatAnciennete(repli.horodatage)}).
+          Mode hors-ligne — voici la dernière liste connue (
+          {formatAnciennete(repli.horodatage)}). Elle se rafraîchira dès le retour
+          du réseau.
         </p>
       )}
       {!erreur && items === null && <p className="hint">Chargement des séances…</p>}

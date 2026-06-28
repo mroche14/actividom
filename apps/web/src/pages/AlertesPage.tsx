@@ -133,95 +133,152 @@ export function AlertesPage() {
   }
 
   return (
-    <section className="page">
+    <section className="page page--alertes">
       <h1>Réglages d'alertes</h1>
+      <p className="form-intro">
+        Définis tes zones : on te prévient dès qu'une séance ouvre près de toi.
+      </p>
 
       <NotificationsToggle />
 
-      <form className="formulaire" onSubmit={onSubmit} noValidate>
-        <h2>Nouvelle alerte</h2>
-
-        <div className="champ">
-          <label htmlFor="libelle">Libellé (optionnel)</label>
-          <input
-            id="libelle"
-            value={libelle}
-            onChange={(e) => setLibelle(e.target.value)}
-          />
-        </div>
-
-        <div className="champ">
-          <label htmlFor="modeRayon">Unité du rayon</label>
-          <select
-            id="modeRayon"
-            value={modeRayon}
-            onChange={(e) => setModeRayon(e.target.value as ModeRayon)}
-          >
-            <option value="minutes">Minutes de trajet</option>
-            <option value="km">Kilomètres</option>
-          </select>
-        </div>
-
-        {modeRayon === "minutes" ? (
-          <div className="champ">
-            <label htmlFor="rayonMinutes">Rayon (minutes)</label>
-            <input
-              id="rayonMinutes"
-              type="number"
-              min={1}
-              max={180}
-              value={minutes}
-              onChange={(e) => setMinutes(e.target.value)}
-            />
-          </div>
-        ) : (
-          <div className="champ">
-            <label htmlFor="rayonKm">Rayon (km)</label>
-            <input
-              id="rayonKm"
-              type="number"
-              step="any"
-              min={0.5}
-              max={200}
-              value={km}
-              onChange={(e) => setKm(e.target.value)}
-            />
+      <section className="alertes-section" aria-label="Mes alertes">
+        <h2>Mes alertes</h2>
+        {chargementErreur && <p role="alert" className="erreur">{chargementErreur}</p>}
+        {!chargementErreur && alertes === null && (
+          <p className="hint">Chargement de tes alertes…</p>
+        )}
+        {!chargementErreur && alertes !== null && alertes.length === 0 && (
+          <div className="vide">
+            <span className="vide__emoji" aria-hidden="true">🔔</span>
+            <strong>Aucune alerte pour le moment</strong>
+            <span>Crée-en une pour être prévenu des séances près de toi.</span>
           </div>
         )}
 
-        <div className="champ">
-          <label htmlFor="communes">Communes (sélection multiple)</label>
-          <select
-            id="communes"
-            multiple
-            value={communes}
-            onChange={(e) =>
-              setCommunes(Array.from(e.target.selectedOptions, (o) => o.value))
-            }
-          >
-            {COMMUNES_GUADELOUPE.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
+        {alertes !== null && alertes.length > 0 && (
+          <ul className="alertes-cards">
+            {alertes.map((a) => (
+              <li key={a.id} className="alerte">
+                <div className="alerte__corps">
+                  <span className="alerte__libelle">{a.libelle || "Alerte"}</span>
+                  <span className="alerte__zone">{decrireZone(a)}</span>
+                </div>
+                <button
+                  type="button"
+                  className="alerte__supprimer"
+                  onClick={() => supprimer(a.id)}
+                >
+                  Supprimer
+                </button>
+              </li>
             ))}
-          </select>
+          </ul>
+        )}
+      </section>
+
+      <form className="formulaire" onSubmit={onSubmit} noValidate>
+        <h2>Créer une alerte</h2>
+
+        <div className="form-groupe">
+          <p className="form-groupe__titre">Repère</p>
+          <div className="champ">
+            <label htmlFor="libelle">Libellé (optionnel)</label>
+            <input
+              id="libelle"
+              value={libelle}
+              onChange={(e) => setLibelle(e.target.value)}
+              placeholder="Ex. Autour de chez moi"
+            />
+          </div>
         </div>
 
-        <div className="champ">
-          <span className="champ__libelle">
-            Centre (clique sur la carte pour le placer)
-          </span>
-          <MapView onPickCenter={setCentre} />
-          {centre ? (
-            <p className="hint" aria-live="polite">
-              Centre : {centre.lat.toFixed(4)}, {centre.lng.toFixed(4)}{" "}
-              <button type="button" className="lien-action" onClick={() => setCentre(null)}>
-                Effacer le centre
-              </button>
-            </p>
+        <div className="form-groupe">
+          <p className="form-groupe__titre">Rayon</p>
+          <div className="champ">
+            <label htmlFor="modeRayon">Unité du rayon</label>
+            <select
+              id="modeRayon"
+              value={modeRayon}
+              onChange={(e) => setModeRayon(e.target.value as ModeRayon)}
+            >
+              <option value="minutes">Minutes de trajet</option>
+              <option value="km">Kilomètres</option>
+            </select>
+          </div>
+
+          {modeRayon === "minutes" ? (
+            <div className="champ">
+              <label htmlFor="rayonMinutes">Rayon (minutes)</label>
+              <input
+                id="rayonMinutes"
+                type="number"
+                min={1}
+                max={180}
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value)}
+              />
+            </div>
           ) : (
-            <p className="hint">Aucun centre choisi.</p>
+            <div className="champ">
+              <label htmlFor="rayonKm">Rayon (km)</label>
+              <input
+                id="rayonKm"
+                type="number"
+                step="any"
+                min={0.5}
+                max={200}
+                value={km}
+                onChange={(e) => setKm(e.target.value)}
+              />
+            </div>
           )}
+        </div>
+
+        <div className="form-groupe">
+          <p className="form-groupe__titre">Zone</p>
+          <div className="champ">
+            <label htmlFor="communes">Communes (sélection multiple)</label>
+            <select
+              id="communes"
+              multiple
+              value={communes}
+              onChange={(e) =>
+                setCommunes(Array.from(e.target.selectedOptions, (o) => o.value))
+              }
+            >
+              {COMMUNES_GUADELOUPE.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="champ">
+            <span className="champ__libelle">Centre sur la carte</span>
+            <p className="champ__aide">
+              Touche la carte pour placer le centre de ta zone.
+            </p>
+            <MapView onPickCenter={setCentre} />
+            {centre ? (
+              <p className="centre-choisi" aria-live="polite">
+                <span className="centre-choisi__pin" aria-hidden="true">📍</span>
+                <span className="centre-choisi__coord">
+                  Centre placé —{" "}
+                  <strong>
+                    {centre.lat.toFixed(4)}, {centre.lng.toFixed(4)}
+                  </strong>
+                </span>
+                <button type="button" className="lien-action" onClick={() => setCentre(null)}>
+                  Effacer
+                </button>
+              </p>
+            ) : (
+              <p className="hint" aria-live="polite">
+                Aucun centre choisi pour l'instant.
+              </p>
+            )}
+          </div>
         </div>
 
         {erreurs.length > 0 && (
@@ -231,37 +288,10 @@ export function AlertesPage() {
             ))}
           </ul>
         )}
-        {succes && <p className="succes">{succes}</p>}
+        {succes && <p className="succes" role="status">{succes}</p>}
 
-        <button type="submit">Créer l'alerte</button>
+        <button type="submit" className="bouton--bloc">Créer l'alerte</button>
       </form>
-
-      <h2>Mes alertes</h2>
-      {chargementErreur && <p role="alert" className="erreur">{chargementErreur}</p>}
-      {!chargementErreur && alertes === null && (
-        <p className="hint">Chargement de tes alertes…</p>
-      )}
-      {!chargementErreur && alertes !== null && alertes.length === 0 && (
-        <p className="hint">Aucune alerte pour le moment.</p>
-      )}
-
-      {alertes !== null && alertes.length > 0 && (
-        <ul className="seances">
-          {alertes.map((a) => (
-            <li key={a.id} className="alerte">
-              <span className="alerte__libelle">{a.libelle || "Alerte"}</span>
-              <span className="alerte__zone">{decrireZone(a)}</span>
-              <button
-                type="button"
-                className="alerte__supprimer"
-                onClick={() => supprimer(a.id)}
-              >
-                Supprimer
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

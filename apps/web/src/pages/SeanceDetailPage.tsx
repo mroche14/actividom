@@ -110,7 +110,14 @@ export function SeanceDetailPage() {
       <section className="page">
         {retour}
         <h1>Séance introuvable</h1>
-        <p className="hint">Cette séance n'existe pas ou a été supprimée.</p>
+        <div className="vide">
+          <span className="vide__emoji" aria-hidden="true">🔎</span>
+          <strong>Cette séance n'existe pas (ou plus)</strong>
+          <span>Elle a peut-être été supprimée. Retrouve les séances à venir.</span>
+          <Link className="bouton" to="/">
+            Voir les séances
+          </Link>
+        </div>
       </section>
     );
   }

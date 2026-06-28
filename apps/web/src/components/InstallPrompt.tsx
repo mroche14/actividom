@@ -82,19 +82,24 @@ export function InstallPrompt() {
   return (
     <aside className="install" aria-label="Installer l'application">
       <span className="install__icone" aria-hidden="true">⚽</span>
-      {invite ? (
-        <>
-          <p className="install__texte">Installe SWE sur ton écran d'accueil pour un accès rapide.</p>
-          <button type="button" className="install__bouton" onClick={installer}>
-            Installer l'app
-          </button>
-        </>
-      ) : (
-        // Parcours iOS : pas d'invite programmatique possible.
-        <p className="install__texte">
-          Pour installer SWE : touche <strong>Partager</strong> puis{" "}
-          <strong>« Sur l'écran d'accueil »</strong>.
-        </p>
+      <div className="install__corps">
+        <p className="install__titre">Installe SWE</p>
+        {invite ? (
+          <p className="install__texte">
+            Ajoute l'app à ton écran d'accueil — accès rapide, même hors-ligne.
+          </p>
+        ) : (
+          // Parcours iOS : pas d'invite programmatique possible.
+          <p className="install__texte">
+            Touche <strong>Partager</strong> puis{" "}
+            <strong>« Sur l'écran d'accueil »</strong>.
+          </p>
+        )}
+      </div>
+      {invite && (
+        <button type="button" className="install__bouton" onClick={installer}>
+          Installer l'app
+        </button>
       )}
       <button
         type="button"
