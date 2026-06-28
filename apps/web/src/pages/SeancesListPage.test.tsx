@@ -3,8 +3,9 @@
  * réelles affichées depuis l'API »).
  *
  * On MOCKE `api.get` pour renvoyer des séances connues, `MapView` (MapLibre ne
- * tourne pas sous jsdom) et `navigator.geolocation` (position fixe). On monte la
- * page sous `<MemoryRouter>` puis on prouve que JAUGE, ÉCLAIRAGE et DISTANCE
+ * tourne pas sous jsdom) et le plugin **Capacitor Geolocation** (position fixe
+ * via `getCurrentPosition`). On monte la page sous `<MemoryRouter>` puis on
+ * prouve que JAUGE, ÉCLAIRAGE et DISTANCE
  * s'affichent À PARTIR de ces données — donc consommées de l'API, pas en dur :
  *   - éclairage : le LIBELLÉ FR dérive de `terrain.eclairage` (deux valeurs
  *     distinctes ⇒ deux libellés distincts) ;
@@ -15,10 +16,11 @@
  *   - chaque item pointe vers `/seances/:id` et les séances sont passées au
  *     `MapView` (data-count).
  */
-import { describe, expect, it, vi, beforeEach, afterEach, type Mock } from "vitest";
+import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { haversineKm } from "@swe/shared";
+import { Geolocation } from "@capacitor/geolocation";
 import { SeancesListPage } from "./SeancesListPage.js";
 import { api } from "../lib/api.js";
 import { ecrireCacheSeances, lireCacheSeances } from "../lib/cacheSeances.js";
@@ -27,6 +29,15 @@ import type { SeanceListItem } from "../lib/seances.js";
 // `api.get` est remplacé par un mock : aucun appel réseau réel.
 vi.mock("../lib/api.js", () => ({ api: { get: vi.fn() } }));
 const mockGet = api.get as unknown as Mock;
+
+// Plugin Capacitor Geolocation mocké : `getCurrentPosition` est piloté par test
+// (résout une position fixe, ou rejette pour simuler un refus). Le hook
+// `useGeolocation` passe désormais par CE plugin (web ET natif), plus par
+// `navigator.geolocation` directement.
+vi.mock("@capacitor/geolocation", () => ({
+  Geolocation: { getCurrentPosition: vi.fn() },
+}));
+const mockGeo = Geolocation.getCurrentPosition as unknown as Mock;
 
 // `MapView` mocké : rend un marqueur par séance reçue (pour prouver le câblage).
 vi.mock("../components/MapView.js", () => ({
@@ -89,21 +100,14 @@ const ITEMS: SeanceListItem[] = [
   },
 ];
 
-/** Définit (ou retire) une géoloc qui répond immédiatement avec `POSITION`. */
+/** Pilote le plugin Geolocation : résout `POSITION`, ou rejette (refus/absence). */
 function mockGeolocation(present: boolean) {
-  Object.defineProperty(navigator, "geolocation", {
-    configurable: true,
-    value: present
-      ? {
-          getCurrentPosition: (ok: PositionCallback) =>
-            ok({ coords: POSITION } as GeolocationPosition),
-        }
-      : {
-          // Position indisponible : on déclenche le callback d'erreur.
-          getCurrentPosition: (_ok: PositionCallback, err?: PositionErrorCallback) =>
-            err?.({ code: 1 } as GeolocationPositionError),
-        },
-  });
+  if (present) {
+    mockGeo.mockResolvedValue({ coords: POSITION });
+  } else {
+    // Permission refusée / position indisponible : le plugin rejette.
+    mockGeo.mockRejectedValue(new Error("location unavailable"));
+  }
 }
 
 function renderListe() {
@@ -116,15 +120,12 @@ function renderListe() {
 
 beforeEach(() => {
   mockGet.mockReset();
+  mockGeo.mockReset();
   mockGeolocation(true);
   // Cache applicatif (P7.3) persisté en localStorage : on repart d'un cache vide
   // pour que chaque cas soit déterministe (sinon une liste d'un test précédent
   // ferait basculer un autre test en mode « hors-ligne »).
   localStorage.clear();
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(navigator, "geolocation");
 });
 
 describe("SeancesListPage", () => {
@@ -152,7 +153,8 @@ describe("SeancesListPage", () => {
     const km1 = Math.round(
       haversineKm({ lat: POSITION.latitude, lng: POSITION.longitude }, { lat: 16.241, lng: -61.533 }),
     );
-    expect(screen.getByText(`à ~${km1} km`)).toBeInTheDocument();
+    // La distance arrive après résolution de `getCurrentPosition` (promesse) ⇒ findByText.
+    expect(await screen.findByText(`à ~${km1} km`)).toBeInTheDocument();
 
     // Les séances réelles sont passées au MapView (un marqueur par séance).
     expect(screen.getByTestId("map")).toHaveAttribute("data-count", "2");

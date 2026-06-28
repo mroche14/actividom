@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import {
   COMMUNES_GUADELOUPE,
   ECLAIRAGE,
@@ -34,6 +35,33 @@ export function CreerTerrainPage() {
   const [notes, setNotes] = useState("");
   const [erreurs, setErreurs] = useState<string[]>([]);
   const [succes, setSucces] = useState<string | null>(null);
+  // Aperçu (DataUrl) de la photo capturée. Capture + aperçu UNIQUEMENT : la
+  // persistance/upload (R2) arrive en phase 2 (P10.2) ; pas de champ schéma ici.
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [photoErreur, setPhotoErreur] = useState<string | null>(null);
+
+  /**
+   * Capture une photo du terrain via le plugin **Capacitor Camera**
+   * (`Camera.getPhoto`). En NATIF (coquille Android) ouvre l'appareil photo via
+   * l'intent système `IMAGE_CAPTURE` ; en WEB ouvre le sélecteur de fichier /
+   * la webcam (PWA Elements). On demande un `DataUrl` ⇒ on l'affiche directement
+   * en aperçu, sans rien envoyer au serveur (upload = P10.2).
+   */
+  async function prendrePhoto() {
+    setPhotoErreur(null);
+    try {
+      const image = await Camera.getPhoto({
+        resultType: CameraResultType.DataUrl,
+        source: CameraSource.Camera,
+        quality: 80,
+      });
+      if (image.dataUrl) setPhoto(image.dataUrl);
+    } catch {
+      // Capture annulée / permission refusée / pas de capteur : non bloquant
+      // (la photo est optionnelle, le formulaire reste utilisable sans elle).
+      setPhotoErreur("Photo non capturée.");
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -153,6 +181,29 @@ export function CreerTerrainPage() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
+        </div>
+
+        <div className="champ">
+          <span className="champ__label">Photo du terrain (optionnel)</span>
+          <button type="button" className="bouton-secondaire" onClick={prendrePhoto}>
+            Prendre une photo du terrain
+          </button>
+          <p className="hint">
+            L'enregistrement de la photo arrivera en phase 2 (P10.2) — ici, capture
+            et aperçu uniquement.
+          </p>
+          {photoErreur && (
+            <p role="alert" className="erreur">
+              {photoErreur}
+            </p>
+          )}
+          {photo && (
+            <img
+              className="apercu-photo"
+              src={photo}
+              alt="Aperçu de la photo du terrain"
+            />
+          )}
         </div>
 
         {erreurs.length > 0 && (

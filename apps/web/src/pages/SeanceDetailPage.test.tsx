@@ -1,22 +1,30 @@
 /**
  * Test RTL du détail d'une séance (cœur du « Fait quand » P6.2).
  *
- * `api.get` est mocké pour renvoyer un détail connu ; `navigator.geolocation`
- * fournit une position fixe. On monte la page sous un `<Route path="/seances/:id">`
+ * `api.get` est mocké pour renvoyer un détail connu ; le plugin **Capacitor
+ * Geolocation** (`getCurrentPosition`) fournit une position fixe. On monte la
+ * page sous un `<Route path="/seances/:id">`
  * (pour que `useParams` fournisse l'id) et on prouve que ÉCLAIRAGE, JAUGE,
  * INSCRITS et DISTANCE s'affichent depuis ces données. On couvre aussi le 404
  * (séance introuvable) et l'erreur réseau.
  */
-import { describe, expect, it, vi, beforeEach, afterEach, type Mock } from "vitest";
+import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { haversineKm } from "@swe/shared";
+import { Geolocation } from "@capacitor/geolocation";
 import { SeanceDetailPage } from "./SeanceDetailPage.js";
 import { api } from "../lib/api.js";
 import type { SeanceDetail } from "../lib/seances.js";
 
 vi.mock("../lib/api.js", () => ({ api: { get: vi.fn() } }));
 const mockGet = api.get as unknown as Mock;
+
+// Plugin Capacitor Geolocation mocké (le hook `useGeolocation` passe par lui).
+vi.mock("@capacitor/geolocation", () => ({
+  Geolocation: { getCurrentPosition: vi.fn() },
+}));
+const mockGeo = Geolocation.getCurrentPosition as unknown as Mock;
 
 const POSITION = { latitude: 16.0, longitude: -61.5 };
 
@@ -47,13 +55,7 @@ const DETAIL: SeanceDetail = {
 };
 
 function mockGeolocation() {
-  Object.defineProperty(navigator, "geolocation", {
-    configurable: true,
-    value: {
-      getCurrentPosition: (ok: PositionCallback) =>
-        ok({ coords: POSITION } as GeolocationPosition),
-    },
-  });
+  mockGeo.mockResolvedValue({ coords: POSITION });
 }
 
 function renderDetail(id = "s1") {
@@ -68,11 +70,8 @@ function renderDetail(id = "s1") {
 
 beforeEach(() => {
   mockGet.mockReset();
+  mockGeo.mockReset();
   mockGeolocation();
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(navigator, "geolocation");
 });
 
 describe("SeanceDetailPage", () => {
@@ -101,7 +100,8 @@ describe("SeanceDetailPage", () => {
     const km = Math.round(
       haversineKm({ lat: POSITION.latitude, lng: POSITION.longitude }, { lat: 16.241, lng: -61.533 }),
     );
-    expect(screen.getByText(`à ~${km} km`)).toBeInTheDocument();
+    // La distance arrive après résolution de `getCurrentPosition` (promesse) ⇒ findByText.
+    expect(await screen.findByText(`à ~${km} km`)).toBeInTheDocument();
   });
 
   it("affiche « introuvable » sur un 404", async () => {

@@ -51,6 +51,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@capacitor/camera':
+        specifier: ^6.1.1
+        version: 6.1.3(@capacitor/core@6.2.1)
+      '@capacitor/core':
+        specifier: ^6.2.0
+        version: 6.2.1
+      '@capacitor/geolocation':
+        specifier: ^6.1.0
+        version: 6.1.1(@capacitor/core@6.2.1)
       '@protomaps/basemaps':
         specifier: ^5.7.0
         version: 5.7.2

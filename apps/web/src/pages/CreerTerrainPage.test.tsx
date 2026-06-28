@@ -13,11 +13,22 @@
 import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { Camera } from "@capacitor/camera";
 import { CreerTerrainPage } from "./CreerTerrainPage.js";
 import { api } from "../lib/api.js";
 
 vi.mock("../lib/api.js", () => ({ api: { post: vi.fn(), get: vi.fn() } }));
 const mockPost = api.post as unknown as Mock;
+
+// Plugin Capacitor Camera mocké : `getPhoto` est piloté par test (aucun capteur
+// réel). On conserve les enums utilisés par la page (valeurs string réelles du
+// plugin) pour pouvoir asserter le payload `getPhoto`.
+vi.mock("@capacitor/camera", () => ({
+  Camera: { getPhoto: vi.fn() },
+  CameraResultType: { DataUrl: "dataUrl" },
+  CameraSource: { Camera: "CAMERA" },
+}));
+const mockGetPhoto = Camera.getPhoto as unknown as Mock;
 
 // `useNavigate` mocké : on capture la cible de la redirection de succès sans
 // monter d'autre page (le reste de react-router-dom reste réel).
@@ -47,6 +58,7 @@ function remplirValide() {
 beforeEach(() => {
   mockPost.mockReset();
   navigateMock.mockReset();
+  mockGetPhoto.mockReset();
 });
 
 describe("CreerTerrainPage", () => {
@@ -95,5 +107,41 @@ describe("CreerTerrainPage", () => {
     expect(await screen.findByText(/connecte-toi pour créer un terrain/i)).toBeInTheDocument();
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  // --- P8.2 : capture photo via le plugin Capacitor Camera -----------------------
+
+  it("capture une photo (Camera.getPhoto) et affiche l'aperçu (DataUrl)", async () => {
+    const dataUrl = "data:image/jpeg;base64,/9j/TERRAIN";
+    mockGetPhoto.mockResolvedValue({ dataUrl });
+    renderForm();
+
+    // Aucun aperçu avant capture.
+    expect(screen.queryByAltText(/aperçu de la photo/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /prendre une photo du terrain/i }));
+
+    // L'aperçu (img) s'affiche avec le DataUrl renvoyé par le plugin.
+    const apercu = await screen.findByAltText(/aperçu de la photo du terrain/i);
+    expect(apercu).toHaveAttribute("src", dataUrl);
+
+    // Le plugin a été appelé pour CAPTURER (source caméra) en DataUrl.
+    expect(mockGetPhoto).toHaveBeenCalledTimes(1);
+    expect(mockGetPhoto).toHaveBeenCalledWith(
+      expect.objectContaining({ resultType: "dataUrl", source: "CAMERA" }),
+    );
+
+    // Capture/aperçu UNIQUEMENT : aucune persistance (pas de POST déclenché).
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  it("capture annulée / refusée : message non bloquant, pas d'aperçu", async () => {
+    mockGetPhoto.mockRejectedValue(new Error("User cancelled photos app"));
+    renderForm();
+
+    fireEvent.click(screen.getByRole("button", { name: /prendre une photo du terrain/i }));
+
+    expect(await screen.findByText(/photo non capturée/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/aperçu de la photo/i)).not.toBeInTheDocument();
   });
 });
