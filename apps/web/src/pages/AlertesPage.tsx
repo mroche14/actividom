@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { COMMUNES_GUADELOUPE, createAlerteSchema } from "@swe/shared";
 import { MapView } from "../components/MapView.js";
+import { NotificationsToggle } from "../components/NotificationsToggle.js";
 import { api } from "../lib/api.js";
 import { messagesZod } from "../lib/zodErreurs.js";
 
@@ -134,6 +135,8 @@ export function AlertesPage() {
   return (
     <section className="page">
       <h1>Réglages d'alertes</h1>
+
+      <NotificationsToggle />
 
       <form className="formulaire" onSubmit={onSubmit} noValidate>
         <h2>Nouvelle alerte</h2>

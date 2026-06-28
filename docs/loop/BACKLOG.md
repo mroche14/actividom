@@ -62,7 +62,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 ## P7 — PWA & offline
 
 - [x] **P7.1** Icônes PWA (192/512) + écran d'installation. _Fait quand :_ build PWA sans warning d'icône ; installable.
-- [ ] **P7.2** Permission push + abonnement depuis l'UI (incl. parcours iOS « écran d'accueil »). _Fait quand :_ l'utilisateur peut activer les notifs et reçoit un test.
+- [x] **P7.2** Permission push + abonnement depuis l'UI (incl. parcours iOS « écran d'accueil »). _Fait (it. 32) :_ `NotificationsToggle` (monté dans `AlertesPage`) : bouton « Activer les notifications » ⇒ `Notification.requestPermission()` → si « granted », `navigator.serviceWorker.ready` + `GET /api/push/public-key` + `pushManager.subscribe({userVisibleOnly,applicationServerKey})` ⇒ `POST /api/push/subscribe` `{endpoint,keys:{p256dh,auth}}` (validé `createPushSubscriptionSchema` avant l'envoi). Refus ⇒ message ; 401 ⇒ « connecte-toi ». Parcours iOS hors PWA ⇒ instructions « écran d'accueil » (pas de subscribe). Prouvé en RTL (4 cas, mocks). **Le flux d'abonnement est implémenté + testé ; « reçoit un test » (livraison réelle) reste GATED sur P4.6 (envoi Web Push serveur, ossature) + login Q1 — voir P4.6/P6.7.**
 - [ ] **P7.3** Cache offline des données lues (séances récentes) pour les terrains à mauvaise couverture. _Fait quand :_ l'app affiche la dernière liste connue hors-ligne.
 
 ## P8 — Mobile (Capacitor Android)

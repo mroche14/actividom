@@ -219,3 +219,18 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
   font-size: 1.3rem; line-height: 1; padding: 0 .25rem;
 }
 .install__fermer:hover { color: var(--texte); }
+
+/* --- Bloc « Notifications push » des réglages d'alertes (P7.2) --- */
+.notifs {
+  display: grid; gap: .6rem;
+  background: var(--fond-2); border: 1px solid #ffffff14;
+  border-radius: 14px; padding: 1rem 1.1rem; margin-bottom: 1.25rem;
+}
+.notifs__bouton {
+  justify-self: start;
+  background: var(--vert); color: #fff; border: none; cursor: pointer;
+  border-radius: 999px; padding: .55rem 1.2rem; font-weight: 700;
+}
+.notifs__bouton:hover { background: var(--vert-clair); }
+.notifs__bouton:disabled { opacity: .6; cursor: progress; }
+.notifs__note { font-size: .8rem; opacity: .85; }
