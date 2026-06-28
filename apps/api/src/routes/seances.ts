@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, eq, gte } from "drizzle-orm";
+import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { createSeanceSchema, haversineKm } from "@swe/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
@@ -8,7 +8,15 @@ import type { Env, Variables } from "../types.js";
 
 export const seances = new Hono<{ Bindings: Env; Variables: Variables }>();
 
-/** Séances à venir, avec leur terrain. Filtre optionnel ?lat=&lng=&km= (proxy distance). */
+/**
+ * Séances à venir, avec leur terrain ET le compte d'inscrits (jauge de la
+ * liste). Filtre optionnel ?lat=&lng=&km= (proxy distance).
+ *
+ * Forme : `[{ seance, terrain, inscrits: <number> }]`. Le compte est obtenu par
+ * UNE agrégation `count`/`group by` sur `inscription`, restreinte aux séances
+ * listées (`inArray`) — pas de N+1. `inscrits` est DÉRIVÉ (jamais stocké),
+ * indicatif, jamais bloquant (cf. P2.3) ; cohérent avec la jauge du détail.
+ */
 seances.get("/", async (c) => {
   const db = c.get("db") ?? getDb(c.env);
   const rows = await db
@@ -17,12 +25,34 @@ seances.get("/", async (c) => {
     .innerJoin(schema.terrain, eq(schema.seance.terrainId, schema.terrain.id))
     .where(gte(schema.seance.debut, Date.now()));
 
+  // Compte d'inscrits par séance, en une seule requête agrégée (les séances
+  // sans inscrit n'apparaissent pas dans le résultat ⇒ défaut 0 au mappage).
+  const ids = rows.map((r) => r.seance.id);
+  const comptes =
+    ids.length === 0
+      ? []
+      : await db
+          .select({
+            seanceId: schema.inscription.seanceId,
+            n: count(),
+          })
+          .from(schema.inscription)
+          .where(inArray(schema.inscription.seanceId, ids))
+          .groupBy(schema.inscription.seanceId);
+  const inscritsParSeance = new Map(comptes.map((x) => [x.seanceId, x.n]));
+
+  const enrichies = rows.map((r) => ({
+    seance: r.seance,
+    terrain: r.terrain,
+    inscrits: inscritsParSeance.get(r.seance.id) ?? 0,
+  }));
+
   const lat = Number(c.req.query("lat"));
   const lng = Number(c.req.query("lng"));
   const km = Number(c.req.query("km"));
   if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(km)) {
     return c.json(
-      rows.filter(
+      enrichies.filter(
         (r) =>
           haversineKm(
             { lat, lng },
@@ -31,7 +61,7 @@ seances.get("/", async (c) => {
       ),
     );
   }
-  return c.json(rows);
+  return c.json(enrichies);
 });
 
 /**

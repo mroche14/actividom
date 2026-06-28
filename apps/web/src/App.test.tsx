@@ -12,9 +12,17 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "./App.js";
+import { api } from "./lib/api.js";
 
 vi.mock("./components/MapView.js", () => ({
   MapView: () => <div data-testid="map" />,
+}));
+
+// Les pages liste/détail (P6.2) appellent `api.get`. Pour ce test de NAVIGATION,
+// on neutralise l'API : un `get` qui ne se résout jamais ⇒ les pages restent en
+// état « chargement » de façon déterministe (aucun réseau, aucun warning `act`).
+vi.mock("./lib/api.js", () => ({
+  api: { get: vi.fn(() => new Promise(() => {})) },
 }));
 
 function renderApp(initialEntries: string[] = ["/"]) {
@@ -57,10 +65,12 @@ describe("navigation entre les pages", () => {
     expect(heading(/séances près de toi/i)).toBeInTheDocument();
   });
 
-  it("affiche le détail d'une séance avec l'id de l'URL", () => {
+  it("monte le détail d'une séance et interroge l'API avec l'id de l'URL", () => {
     renderApp(["/seances/abc123"]);
     expect(heading(/détail de la séance/i)).toBeInTheDocument();
-    expect(screen.getByText("abc123")).toBeInTheDocument();
+    // L'id de l'URL pilote bien l'appel API (le rendu réel des données est
+    // couvert par SeanceDetailPage.test.tsx, qui mocke la réponse).
+    expect(api.get).toHaveBeenCalledWith("/api/seances/abc123");
   });
 
   it("affiche une page 404 pour une route inconnue", () => {

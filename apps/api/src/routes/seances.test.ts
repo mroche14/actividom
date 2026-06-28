@@ -138,6 +138,43 @@ describe("routes séances", () => {
     expect(ids).toEqual(["s_futur"]);
   });
 
+  it("GET enrichit chaque séance du compte d'inscrits (jauge de la liste)", async () => {
+    // POURQUOI (P6.2) : la liste front affiche une jauge `inscrits / idéal`. On
+    // enrichit donc `GET /api/seances` d'un `inscrits: <number>` par séance, via
+    // UNE agrégation (pas de N+1). Ici : une séance à 2 inscrits ⇒ `inscrits===2`,
+    // une séance sans inscrit ⇒ `inscrits===0` (défaut au mappage). Additif : on
+    // continue d'asserter la présence de `seance`/`terrain`.
+    const db = await creerDbDeTest();
+    const terrainId = await semer(db, TERRAIN_PROCHE);
+    await db.insert(joueur).values([
+      { id: "j_x", pseudo: "X" },
+      { id: "j_y", pseudo: "Y" },
+    ]);
+    await db.insert(seance).values([
+      { id: "s_deux", terrainId, organisateurJoueurId: J_ORG, debut: Date.now() + 7 * JOUR_MS },
+      { id: "s_zero", terrainId, organisateurJoueurId: J_ORG, debut: Date.now() + 7 * JOUR_MS },
+    ]);
+    await db.insert(inscription).values([
+      { id: "i_x", seanceId: "s_deux", joueurId: "j_x" },
+      { id: "i_y", seanceId: "s_deux", joueurId: "j_y" },
+    ]);
+    const app = appAvec(db, authStub(null)); // GET public
+
+    const res = await app.request("/api/seances");
+    expect(res.status).toBe(200);
+    const rows = (await res.json()) as Array<{
+      seance: { id: string };
+      terrain: { id: string };
+      inscrits: number;
+    }>;
+    const parId = new Map(rows.map((r) => [r.seance.id, r.inscrits]));
+    expect(parId.get("s_deux")).toBe(2);
+    expect(parId.get("s_zero")).toBe(0);
+    // Additif : `seance`/`terrain` restent présents (rétro-compatibilité).
+    const deux = rows.find((r) => r.seance.id === "s_deux")!;
+    expect(deux.terrain.id).toBe(terrainId);
+  });
+
   it("GET ?lat&lng&km filtre par distance (proche inclus, loin exclu) ; km large => tout", async () => {
     const db = await creerDbDeTest();
     await semer(db, TERRAIN_PROCHE, "t_proche");

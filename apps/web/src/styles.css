@@ -121,3 +121,17 @@ main { max-width: 920px; margin: 0 auto; padding: 1.25rem; }
 .player-card__stat-val { font-weight: 900; font-size: 1.05rem; min-width: 1.8em; }
 .player-card__stat-label { font-size: .8rem; font-weight: 700; opacity: .75; }
 .player-card__stat--fair { grid-column: span 2; color: #0a5a2a; }
+
+/* --- Liste & détail des séances (P6.2) --- */
+/* L'item de séance est un lien-carte vers le détail : on neutralise le style de
+   lien hérité de `.page a` pour garder la carte lisible. */
+.seance { text-decoration: none; color: var(--texte); }
+.seance:hover { border-color: var(--vert); }
+.seance__nom { font-weight: 700; }
+.seance__jauge { color: var(--vert-clair); font-weight: 600; }
+.seance__dist { color: #cfe6da; font-variant-numeric: tabular-nums; }
+
+.meta { list-style: none; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.inscrits { list-style: none; display: grid; gap: .3rem; }
+.inscrits li { background: var(--fond-2); border: 1px solid #ffffff14; border-radius: 8px; padding: .35rem .6rem; }
+.erreur { color: #ff9b9b; }
