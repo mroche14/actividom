@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { MapView } from "../components/MapView.js";
 import type { SeanceMarker } from "../lib/map.js";
@@ -14,6 +14,8 @@ import {
   formatDateHeure,
   formatJauge,
   labelEclairage,
+  periodeSeance,
+  tauxJauge,
   type SeanceListItem,
 } from "../lib/seances.js";
 
@@ -103,6 +105,8 @@ export function SeancesListPage() {
         <ul className="seances">
           {items.map((it) => {
             const km = distanceKm(position, it.terrain);
+            const periode = periodeSeance(it.seance.debut);
+            const taux = tauxJauge(it.inscrits, it.seance.joueurIdeal);
             return (
               <li key={it.seance.id}>
                 <Link
@@ -114,8 +118,19 @@ export function SeancesListPage() {
                   {it.terrain.commune && (
                     <span className="seance__commune">{it.terrain.commune}</span>
                   )}
-                  <span className="seance__tag">{labelEclairage(it.terrain.eclairage)}</span>
-                  <span className="seance__jauge">
+                  <span
+                    className="seance__tag"
+                    title={periode === "jour" ? "Séance de jour" : "Séance du soir"}
+                  >
+                    <span className="seance__periode" data-periode={periode} aria-hidden="true">
+                      {periode === "jour" ? "☀" : "🌙"}
+                    </span>
+                    <span>{labelEclairage(it.terrain.eclairage)}</span>
+                  </span>
+                  <span
+                    className="seance__jauge"
+                    style={taux !== null ? ({ "--taux": taux } as CSSProperties) : undefined}
+                  >
                     {formatJauge(it.inscrits, it.seance.joueurIdeal)}
                   </span>
                   {km !== null && <span className="seance__dist">à ~{km} km</span>}

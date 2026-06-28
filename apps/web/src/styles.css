@@ -645,6 +645,9 @@ main {
 }
 .seance__tag {
   order: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -654,8 +657,19 @@ main {
   border-radius: var(--r-pill);
   white-space: nowrap;
 }
-/* Jauge en pilule colorée (inscrits / idéal). */
+/* Pastille période (☀ jour / 🌙 soir) en tête de la chip d'éclairage. */
+.seance__periode {
+  font-size: 0.78rem;
+  line-height: 1;
+}
+.seance__periode[data-periode="jour"] {
+  filter: saturate(1.1);
+}
+/* Jauge en pilule colorée (inscrits / idéal) + barre de remplissage animée. */
 .seance__jauge {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   order: 3;
   font-weight: 700;
   font-size: 0.82rem;
@@ -665,6 +679,27 @@ main {
   padding: 0.22rem 0.65rem;
   border-radius: var(--r-pill);
   white-space: nowrap;
+}
+/* Remplissage : largeur = `--taux`%, animé en scaleX (0 → 1) au montage. */
+.seance__jauge::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: -1;
+  width: calc(var(--taux, 0) * 1%);
+  background: color-mix(in srgb, var(--gazon) 26%, transparent);
+  transform-origin: left;
+  animation: jauge-pousse var(--dur-3) var(--ease) both;
+}
+@keyframes jauge-pousse {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 .seance__dist {
   order: 4;
@@ -695,16 +730,89 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* Desktop : la liste passe en grille 2 colonnes (le conteneur reste centré). */
+@media (min-width: 680px) {
+  .seances {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 /* =====================================================================
-   Détail séance : meta + inscrits
+   Détail séance : hero + jauge + inscrits + actions
    ===================================================================== */
+
+/* Lien de retour discret, en tête de page. */
+.lien-retour {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--encre-doux);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.lien-retour:hover {
+  color: var(--gazon-deep);
+}
+
+/* En-tête du détail : période, nom du terrain (display), date, méta. */
+.detail-hero {
+  display: grid;
+  gap: var(--esp-2);
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-5);
+  box-shadow: var(--ombre-m);
+}
+.detail-hero > h1 {
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+.detail-hero__when {
+  color: var(--encre);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.detail-hero__when::first-letter {
+  text-transform: uppercase;
+}
+/* Chip période : soleil le jour, dégradé « nuit » le soir. */
+.detail-hero__periode {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.28rem 0.7rem;
+  border-radius: var(--r-pill);
+}
+.detail-hero__periode[data-periode="jour"] {
+  background: var(--soleil-voile);
+  color: #9a5a12;
+}
+.detail-hero__periode[data-periode="soir"] {
+  background: linear-gradient(135deg, var(--nuit-2), var(--nuit-1));
+  color: #d9efe8;
+}
 
 .meta {
   list-style: none;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.45rem;
   flex-wrap: wrap;
   align-items: center;
+}
+/* Le détail réutilise les chips de la liste mais SANS leur `order` : on suit
+   l'ordre du DOM (commune · éclairage · accès · distance), plus lisible ici. */
+.meta > li {
+  order: 0;
 }
 .meta .seance__commune::after {
   content: none;
@@ -718,17 +826,147 @@ main {
   color: var(--encre-doux);
   font-weight: 600;
 }
+
+/* Jauge soignée du détail : pilule + barre remplie (ton gazon). */
+.jauge-card {
+  background: var(--blanc);
+  border: 1px solid var(--ligne);
+  border-radius: var(--r-l);
+  padding: var(--esp-5);
+  box-shadow: var(--ombre-m);
+}
+.jauge {
+  display: grid;
+  gap: 0.6rem;
+}
+.jauge__pilule {
+  justify-self: start;
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--gazon-deep);
+  background: var(--gazon-voile);
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--r-pill);
+}
+.jauge__barre {
+  position: relative;
+  display: block;
+  height: 0.7rem;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--gazon) 12%, var(--sable));
+  overflow: hidden;
+}
+.jauge__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--taux, 0) * 1%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gazon-clair), var(--gazon) 70%, var(--gazon-deep));
+  transform-origin: left;
+  animation: jauge-pousse var(--dur-3) var(--ease) both;
+}
+.jauge__note {
+  color: var(--encre-doux);
+  font-size: var(--tx-petit);
+}
+
+/* Inscrits : ligne avatar + pseudo (pastille d'initiales en l'absence de photo). */
 .inscrits {
   list-style: none;
   display: grid;
   gap: 0.4rem;
 }
-.inscrits li {
+.inscrit {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
   background: var(--blanc);
   border: 1px solid var(--ligne);
-  border-radius: var(--r-s);
-  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-m);
+  padding: 0.5rem 0.7rem;
   box-shadow: var(--ombre-s);
+}
+.inscrit__avatar {
+  flex: 0 0 auto;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--ligne);
+}
+.inscrit__avatar--initiales {
+  display: grid;
+  place-items: center;
+  border: none;
+  background: var(--teinte, var(--gazon-deep));
+  color: #fff;
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+}
+.inscrit__pseudo {
+  font-weight: 600;
+}
+
+/* Actions du détail : « M'inscrire » (primaire) + « Noter les joueurs ». */
+.detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-3);
+  margin-top: var(--esp-1);
+}
+.detail-actions .bouton,
+.detail-actions .bouton-secondaire {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 44px;
+}
+.bouton:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+/* Squelette de chargement du détail (apaise l'attente, aucune donnée). */
+.detail-skel {
+  display: grid;
+  gap: var(--esp-4);
+}
+.detail-skel__titre,
+.detail-skel__ligne,
+.detail-skel__bloc {
+  border-radius: var(--r-m);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--ligne) 60%, var(--sable)) 30%,
+    var(--blanc) 50%,
+    color-mix(in srgb, var(--ligne) 60%, var(--sable)) 70%
+  );
+  background-size: 220% 100%;
+  animation: skel-brille 1.3s linear infinite;
+}
+.detail-skel__titre {
+  height: 2rem;
+  width: 70%;
+}
+.detail-skel__ligne {
+  height: 1rem;
+  width: 45%;
+}
+.detail-skel__bloc {
+  height: 5.5rem;
+}
+@keyframes skel-brille {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
 }
 
 /* =====================================================================

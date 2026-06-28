@@ -104,3 +104,45 @@ export function distanceKm(
   if (!position) return null;
   return Math.round(haversineKm(position, { lat: terrain.lat, lng: terrain.lng }));
 }
+
+/**
+ * Période d'une séance d'après l'heure locale de son début : « jour » (☀) ou
+ * « soir » (🌙). Oriente la chip de la liste / du détail — une séance de jour se
+ * joue à la lumière, une séance du soir compte sur l'éclairage du terrain.
+ */
+export function periodeSeance(epochMs: number): "jour" | "soir" {
+  const heure = new Date(epochMs).getHours();
+  return heure >= 7 && heure < 18 ? "jour" : "soir";
+}
+
+/**
+ * Taux de remplissage de la jauge (0–100, borné) quand l'idéal est connu, sinon
+ * `null` : la jauge n'affiche alors qu'un nombre d'inscrits, sans barre remplie.
+ */
+export function tauxJauge(inscrits: number, ideal: number | null): number | null {
+  if (ideal == null || ideal <= 0) return null;
+  return Math.max(0, Math.min(100, Math.round((inscrits / ideal) * 100)));
+}
+
+/** Initiales (1–2 lettres majuscules) d'un pseudo, pour les pastilles d'avatar. */
+export function initiales(pseudo: string): string {
+  const mots = pseudo.trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return "?";
+  if (mots.length === 1) return mots[0]!.slice(0, 2).toUpperCase();
+  return (mots[0]!.charAt(0) + mots[mots.length - 1]!.charAt(0)).toUpperCase();
+}
+
+/** Palette des pastilles d'avatar : teintes vives, lisibles avec un texte blanc. */
+const TEINTES_PASTILLE = ["--gazon-deep", "--lagon-deep", "--mangue", "--hibiscus"] as const;
+
+/**
+ * Variable CSS de la palette pour la pastille d'un avatar, dérivée du pseudo de
+ * façon déterministe (même pseudo ⇒ même couleur) — fallback quand pas d'avatar.
+ */
+export function teintePastille(pseudo: string): string {
+  let hachage = 0;
+  for (let i = 0; i < pseudo.length; i++) {
+    hachage = (Math.imul(hachage, 31) + pseudo.charCodeAt(i)) >>> 0;
+  }
+  return TEINTES_PASTILLE[hachage % TEINTES_PASTILLE.length]!;
+}
