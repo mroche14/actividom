@@ -26,3 +26,14 @@
 **Options :** A) Tu exportes le token → je débloque P5.5 (upload tuiles) et toute la phase P9. B) On laisse ces tâches `[blocked]` et on avance sur tout ce qui ne dépend pas de Cloudflare (front P5.2/P5.3/P6/P7 dans la mesure du vérifiable, mobile P8).
 **Ma recommandation :** B maintenant (continuer à livrer le front/PWA testable), A dès que tu peux fournir le token pour boucler P5.5 + P9.
 **Statut :** résolu (Cloudflare) — token présent dans `.env`. P5.5 livrée (tuiles uploadées sur R2, it. 22). Reste P9 (déploiements). La partie Google OAuth reste sous Q1.
+
+## Q3 — [P8.3 + build natif Android] Firebase/FCM + SDK Android + versionnage de `mobile/android/`
+**Question :** La phase mobile native (P8) ne peut être finalisée/vérifiée sur appareil dans l'environnement de boucle, et P8.3 (push natives FCM) dépend d'éléments que toi seul peux fournir.
+**Ce qui manque :**
+1. **FCM** (P8.3) : un **projet Firebase** + le fichier `google-services.json` (config FCM à télécharger depuis la console Firebase) — config/credential que je ne fabrique pas (comme les clés OAuth). Sans lui, pas de push natif Android.
+2. **Toolchain Android** : `java`/JDK **absent** et SDK Android incomplet dans l'environnement → impossible de builder l'APK ou de lancer un émulateur pour vérifier « une notif arrive sur un appareil/émulateur » (P8.3), ni de valider on-device les appels natifs de P8.1/P8.2.
+3. **Permission de localisation (P8.2)** : le plugin `@capacitor/geolocation` ne déclare PAS `ACCESS_*_LOCATION` (manifeste plugin vide) ; il faut l'ajouter au `AndroidManifest.xml` de l'app — or `mobile/android/` est **gitignored** (choix délibéré du scaffold, Option B retenue en P8.1). Persister cette permission (et la future config FCM) exige de **versionner `mobile/android/`** (renverser le `.gitignore` du scaffold) — décision de structure qui te revient.
+**Contexte rassurant :** le canal de notification **principal et cross-plateforme** est le **Web Push (PWA)** (P4.x ; livraison réelle = P4.6). FCM natif est « **en complément** » pour Android natif ; l'app fonctionne (PWA) sans lui.
+**Options :** A) Tu fournis `google-services.json` (Firebase) + un environnement de build Android (JDK + SDK) + tu valides le versionnage de `mobile/android/` → je finalise P8.3 + la persistance des personnalisations natives (permission geoloc) + une vérif émulateur. B) On **diffère** toute la chaîne native Android (P8.3 + vérif on-device de P8.1/P8.2 + permission geoloc) ; le Web Push (PWA) reste le canal de notif ; on avance sur **P9 (déploiement Cloudflare)**, débloqué.
+**Ma recommandation :** B (différer le natif Android, avancer sur P9 qui met l'app en ligne) ; A quand tu pourras fournir Firebase + un environnement Android.
+**Statut :** en attente
