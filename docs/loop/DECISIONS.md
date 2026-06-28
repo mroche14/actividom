@@ -11,3 +11,4 @@
 - **iOS :** pas d'app native pour l'instant — PWA + push Web (ADR 0002).
 - **Langue de l'UI et des commentaires :** français.
 - **Credentials Cloudflare :** présents dans `.env` racine (token + account + R2 S3). Pour les opérations wrangler, charger via `set -a; . ./.env; set +a`. (Q2 résolue côté Cloudflare ; Google OAuth reste à fournir → Q1.)
+- **URL Worker prod :** `https://swe-api.services-665.workers.dev` (déployée P9.2). **Donnée publique (pas un secret).** Sert de `VITE_API_URL` au front (P9.3) et de base pour `APP_URL`/CORS (P9.4 : remplacer `APP_URL=http://localhost:5173` par l'URL Pages côté allow-origin CORS, et pointer Better Auth `baseURL` sur l'URL Worker).
