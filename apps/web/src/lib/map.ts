@@ -126,34 +126,71 @@ export interface SeanceFeatureProps {
   statut: "a_venir" | "active";
 }
 
-// Identifiants de la source GeoJSON et de la couche `circle` des séances.
+// Identifiants de la source GeoJSON et des couches `circle` des séances.
+// Trois couches empilées partagent la source `seances` :
+//   - `session-pins-halo`  : halo flou et diffus (identité + lisibilité)
+//   - `session-pins-pulse` : anneau « radar » animé, séances actives seulement
+//   - `session-pins`        : le pin net, par-dessus
 export const SEANCES_SOURCE = "seances";
 export const SEANCES_LAYER = "session-pins";
+export const SEANCES_HALO_LAYER = "session-pins-halo";
+export const SEANCES_PULSE_LAYER = "session-pins-pulse";
 
 /**
- * Couleur du pin par statut (cf. blueprint) : une séance « active » ressort en
- * vert, une séance « à venir » (défaut) en bleu.
+ * Couleur du pin par statut, alignée sur les tokens « Lagon & Gazon »
+ * (cf. DESIGN.md) : une séance « active » ressort en **mangue** (coucher de
+ * soleil, couleur désignée de l'« actif »), une séance « à venir » (défaut) en
+ * **lagon** (turquoise Caraïbe, l'accent « carte »).
  */
 export const seanceColorExpression: ExpressionSpecification = [
   "match",
   ["get", "statut"],
   "active",
-  "#10b981",
+  "#ff7a3c", // --mangue
   "a_venir",
-  "#3b82f6",
+  "#0fb5c9", // --lagon
   // défaut (statut inattendu)
-  "#3b82f6",
+  "#0fb5c9",
 ];
 
 /**
- * Rayon du pin, plus large au survol (`feature-state.hover`, alimenté par
- * MapView). Requiert `promoteId:"id"` sur la source pour cibler par identifiant.
+ * Rayon du pin : les séances « actives » sont un peu plus grosses que les
+ * « à venir », et toutes grossissent au survol (`feature-state.hover`, alimenté
+ * par MapView). Requiert `promoteId:"id"` sur la source pour cibler par id.
  */
 export const seanceRadiusExpression: ExpressionSpecification = [
   "case",
   ["boolean", ["feature-state", "hover"], false],
-  11,
-  7,
+  ["match", ["get", "statut"], "active", 13, 11],
+  ["match", ["get", "statut"], "active", 9, 7],
+];
+
+/**
+ * Rayon du halo diffus posé sous chaque pin : légèrement plus large pour les
+ * séances « actives », histoire d'asseoir leur présence sur la carte.
+ */
+export const seanceHaloRadiusExpression: ExpressionSpecification = [
+  "match",
+  ["get", "statut"],
+  "active",
+  21,
+  16,
+];
+
+/** Opacité du halo : un peu plus marquée pour les séances « actives ». */
+export const seanceHaloOpacityExpression: ExpressionSpecification = [
+  "match",
+  ["get", "statut"],
+  "active",
+  0.24,
+  0.14,
+];
+
+/** Filtre ne retenant que les séances « actives » (anneau pulsant, ballon). */
+export const seanceActiveFilter: ExpressionSpecification = [
+  "==",
+  ["get", "statut"],
+  "active",
 ];
 
 /** Convertit les séances en FeatureCollection de points pour la source GeoJSON. */

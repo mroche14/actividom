@@ -495,6 +495,117 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------------------------------------------------------------------
+   Ballon de foot CSS-3D (P11.5) — flotte au-dessus des séances actives.
+   Marqueur MapLibre purement décoratif : les clics traversent (le pin et
+   l'anneau pulsant sont peints sur le canvas WebGL en dessous).
+   --------------------------------------------------------------------- */
+.ballon {
+  /* Racine du marqueur : MapLibre y pose son transform de positionnement EN
+     INLINE — ne JAMAIS animer `transform` ici (le ballon se décrocherait du pin). */
+  position: relative;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+.ballon__flotte {
+  position: absolute;
+  inset: 0;
+  /* Léger flottement vertical ; figé sous prefers-reduced-motion (règle globale). */
+  animation: ballon-flotte 2.8s var(--ease) infinite;
+  will-change: transform;
+}
+.ballon__sphere {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* Sphère blanche ombrée (lumière en haut-gauche) + motif « ballon » : un
+     pentagone central sombre et quelques taches périphériques. */
+  background:
+    radial-gradient(circle at 21% 22%, #16181d 0 4.5%, transparent 5.5%),
+    radial-gradient(circle at 80% 24%, #16181d 0 4.5%, transparent 5.5%),
+    radial-gradient(circle at 14% 72%, #16181d 0 5%, transparent 6%),
+    radial-gradient(circle at 86% 72%, #16181d 0 5%, transparent 6%),
+    radial-gradient(circle at 50% 94%, #16181d 0 5.5%, transparent 6.5%),
+    radial-gradient(
+      circle at 34% 30%,
+      #ffffff 0 40%,
+      #eef1f4 56%,
+      #c7ced4 76%,
+      #9aa3ab 100%
+    );
+  box-shadow:
+    inset 0 -3px 6px rgba(10, 32, 26, 0.28),
+    inset 0 2px 4px rgba(255, 255, 255, 0.7),
+    0 2px 5px rgba(10, 32, 26, 0.28);
+  /* Rotation lente du motif : donne vie au ballon sans toucher le canvas. */
+  animation: ballon-tourne 9s linear infinite;
+}
+/* Pentagone central sombre — la marque visuelle d'un ballon de foot. */
+.ballon__sphere::before {
+  content: "";
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  width: 42%;
+  height: 42%;
+  transform: translateX(-50%);
+  background: #16181d;
+  clip-path: polygon(50% 0%, 100% 38%, 81% 100%, 19% 100%, 0% 38%);
+}
+/* Reflet spéculaire discret. */
+.ballon__sphere::after {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 22%;
+  width: 34%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, rgba(255, 255, 255, 0.9), transparent 70%);
+}
+/* Ombre portée au sol, sous le ballon flottant. */
+.ballon__ombre {
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 22px;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(10, 32, 26, 0.34), transparent 72%);
+  animation: ballon-ombre 2.8s var(--ease) infinite;
+}
+
+@keyframes ballon-flotte {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes ballon-tourne {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ballon-ombre {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translateX(-50%) scale(0.78);
+    opacity: 0.5;
+  }
+}
+
 /* =====================================================================
    États : hint / vide / erreur / hors-ligne / succès (voix FR invitante)
    ===================================================================== */
