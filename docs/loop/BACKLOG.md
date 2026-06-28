@@ -73,7 +73,7 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P9 — Déploiement Cloudflare
 
-- [ ] **P9.1** Créer la base **D1** `swe` + coller l'`id` dans `wrangler.toml` + `db:migrate:remote`. _Fait quand :_ migrations appliquées en remote. (Dépend du token Cloudflare.)
+- [x] **P9.1** Créer la base **D1** `swe` + coller l'`id` dans `wrangler.toml` + `db:migrate:remote`. _Fait quand :_ migrations appliquées en remote. (Dépend du token Cloudflare.) _Fait : migrations 0000+0001 appliquées sur la D1 distante `swe` (id 430c7f66…) ; 16 tables métier/auth confirmées côté remote (it. 37)._
 - [ ] **P9.2** Déployer le Worker (`@swe/api`). _Fait quand :_ `/health` répond en prod.
 - [ ] **P9.3** Déployer le front sur **Cloudflare Pages**. _Fait quand :_ l'URL Pages sert la PWA.
 - [ ] **P9.4** Pousser les secrets de prod (OAuth, VAPID, BETTER_AUTH_SECRET). _Fait quand :_ login + push fonctionnent en prod.
