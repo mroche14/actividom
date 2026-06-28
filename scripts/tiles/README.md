@@ -1,14 +1,12 @@
 # Pipeline tuiles Protomaps → R2 (Guadeloupe)
 
-> **⚠️ NON EXÉCUTÉ — nécessite `CLOUDFLARE_API_TOKEN` (+ `CLOUDFLARE_ACCOUNT_ID`) et le CLI `pmtiles`.**
->
-> Ce document **décrit** la génération du fichier `guadeloupe.pmtiles` et son upload sur
-> le bucket R2 `swe-bucket`. Au moment où il est écrit, **aucune de ces commandes n'a été
-> lancée** : le token Cloudflare est absent de l'environnement de la boucle et le CLI
-> `pmtiles` n'est pas installé. La **route de service** est, elle, déjà livrée et testée
-> (`apps/api/src/routes/tiles.ts`, `GET /tiles/:key`, support `Range`) — il ne manque que
-> **l'objet dans R2**. Voir la tâche **P5.5** (BACKLOG, addenda) et la **question Q2**
-> (`docs/loop/OPEN-QUESTIONS.md`).
+> **✅ EXÉCUTÉ (itération 22, 2026-06-28).** L'objet `guadeloupe.pmtiles` (19 Mo, extrait du
+> build Protomaps `20260627.pmtiles`) est en place dans le bucket R2 `swe-bucket`. La
+> **route de service** était déjà livrée et testée (`apps/api/src/routes/tiles.ts`,
+> `GET /tiles/:key`, support `Range`) ; il ne manquait que l'objet, désormais présent.
+> Voir P5.5 (BACKLOG) et Q2 (`docs/loop/OPEN-QUESTIONS.md`, résolue). Le `.pmtiles` n'est
+> **pas** versionné (binaire volumineux → vit dans R2). Ce document reste la procédure de
+> reproduction (re-générer une version plus récente = relancer les commandes ci-dessous).
 
 ## Vue d'ensemble
 
@@ -106,7 +104,10 @@ maplibregl.addProtocol("pmtiles", protocol.tile);
 
 - **Route de service** : ✅ livrée + testée (`apps/api/src/routes/tiles.ts`,
   `apps/api/src/routes/tiles.test.ts`).
-- **Génération + upload** (ce document) : ⛔ **non exécuté** — bloqué sur
-  `CLOUDFLARE_API_TOKEN` + CLI `pmtiles` (tâche **P5.5**, question **Q2**).
-- Tant que l'upload n'a pas tourné, **le bucket R2 est vide** et
-  `GET /tiles/guadeloupe.pmtiles` renverra **404** en prod.
+- **Génération + upload** (ce document) : ✅ **exécuté** (itération 22) — CLI `pmtiles`
+  1.30.3 (binaire de release GitHub), build `20260627.pmtiles`, bbox
+  `-61.81,15.83,-60.99,16.52` → `guadeloupe.pmtiles` (19 Mo), uploadé sur `swe-bucket` et
+  re-téléchargé byte-identique pour preuve. Token Cloudflare désormais dans `.env` (Q2
+  résolue).
+- **En prod**, `GET /tiles/guadeloupe.pmtiles` servira l'objet **dès le déploiement du
+  Worker** (P9.2) — l'objet R2 est en place depuis l'itération 22.

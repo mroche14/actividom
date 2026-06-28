@@ -95,4 +95,4 @@ Une tâche ≈ une itération de boucle. La boucle prend la **première** ligne 
 
 ## P5 — addenda (à arbitrer)
 
-- [blocked] **P5.5** Générer + uploader le vrai `.pmtiles` Guadeloupe sur R2 (pipeline `scripts/tiles/README.md`). _Bloqué :_ nécessite `CLOUDFLARE_API_TOKEN` (absent) + CLI `pmtiles`. La route `/tiles/:key` est prête ; il manque l'objet dans R2. Voir Q2.
+- [x] **P5.5** Générer + uploader le vrai `.pmtiles` Guadeloupe sur R2 (pipeline `scripts/tiles/README.md`). _Fait (it. 22) :_ tuiles uploadées sur R2 (`swe-bucket/guadeloupe.pmtiles`, 19 Mo, extraites du build Protomaps `20260627.pmtiles`, bbox `-61.81,15.83,-60.99,16.52`). Objet confirmé présent (re-download byte-identique). Q2 résolue (token dans `.env`).

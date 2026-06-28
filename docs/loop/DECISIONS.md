@@ -10,3 +10,4 @@
 - **Jauge de séance :** indicative, ne bloque jamais une inscription.
 - **iOS :** pas d'app native pour l'instant — PWA + push Web (ADR 0002).
 - **Langue de l'UI et des commentaires :** français.
+- **Credentials Cloudflare :** présents dans `.env` racine (token + account + R2 S3). Pour les opérations wrangler, charger via `set -a; . ./.env; set +a`. (Q2 résolue côté Cloudflare ; Google OAuth reste à fournir → Q1.)

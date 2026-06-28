@@ -25,4 +25,4 @@
 **Ce dont j'ai besoin (toi seul) :** exporter dans le shell qui lance la boucle `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN` (scopes : Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Cloudflare Pages Edit — cf. CLOUDFLARE.md).
 **Options :** A) Tu exportes le token → je débloque P5.5 (upload tuiles) et toute la phase P9. B) On laisse ces tâches `[blocked]` et on avance sur tout ce qui ne dépend pas de Cloudflare (front P5.2/P5.3/P6/P7 dans la mesure du vérifiable, mobile P8).
 **Ma recommandation :** B maintenant (continuer à livrer le front/PWA testable), A dès que tu peux fournir le token pour boucler P5.5 + P9.
-**Statut :** en attente
+**Statut :** résolu (Cloudflare) — token présent dans `.env`. P5.5 livrée (tuiles uploadées sur R2, it. 22). Reste P9 (déploiements). La partie Google OAuth reste sous Q1.
