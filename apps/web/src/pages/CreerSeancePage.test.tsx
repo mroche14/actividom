@@ -56,7 +56,9 @@ function renderForm() {
 /** Sélectionne le terrain chargé et saisit une date/heure valide. */
 async function choisirTerrainEtDate() {
   // Attend que l'option issue de `api.get` apparaisse (select peuplé depuis l'API).
-  await screen.findByRole("option", { name: /City de Bergevin/ });
+  // Timeout porté à 4000 ms (défaut TL = 1 s) : sous run parallèle (jsdom+maplibre)
+  // le peuplement asynchrone peut dépasser 1 s sans qu'il y ait de bug applicatif.
+  await screen.findByRole("option", { name: /City de Bergevin/ }, { timeout: 4000 });
   fireEvent.change(screen.getByLabelText("Terrain"), { target: { value: "t1" } });
   fireEvent.change(screen.getByLabelText("Date et heure"), {
     target: { value: DEBUT_LOCAL },
@@ -81,7 +83,7 @@ describe("CreerSeancePage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Créer la séance" }));
 
-    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1), { timeout: 4000 });
     expect(mockPost).toHaveBeenCalledWith("/api/seances", {
       terrainId: "t1",
       debut: DEBUT_ISO,
@@ -91,7 +93,9 @@ describe("CreerSeancePage", () => {
     const [, payload] = mockPost.mock.calls[0] as [string, { debut: string }];
     expect(payload.debut).toMatch(/^\d{4}-\d{2}-\d{2}T.*Z$/);
 
-    expect(await screen.findByText("Séance créée.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Séance créée.", undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(navigateMock).toHaveBeenCalledWith("/");
   });
 
@@ -105,7 +109,7 @@ describe("CreerSeancePage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Créer la séance" }));
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await screen.findByRole("alert", undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(mockPost).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalled();
   });
@@ -117,7 +121,9 @@ describe("CreerSeancePage", () => {
     await choisirTerrainEtDate();
     fireEvent.click(screen.getByRole("button", { name: "Créer la séance" }));
 
-    expect(await screen.findByText(/connecte-toi pour créer une séance/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/connecte-toi pour créer une séance/i, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(navigateMock).not.toHaveBeenCalled();
   });
