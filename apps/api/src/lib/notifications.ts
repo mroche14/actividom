@@ -24,8 +24,9 @@ type DbSqlite = BaseSQLiteDatabase<any, any, typeof schema>;
 /**
  * Frontière d'envoi Web Push : prend une subscription (endpoint + clés) et un
  * payload (chaîne JSON) et l'envoie. Injecté dans le contexte Hono (`pushSender`)
- * pour être mocké en test, comme `auth`/`db`. L'implémentation réelle par défaut
- * est `envoyerWebPush` (voir plus bas — état honnête : ossature non finalisée).
+ * pour être mocké en test, comme `auth`/`db`. L'implémentation réelle est fournie
+ * par la factory `creerWebPushSender(env)` (lib/webpush.ts) : VAPID ES256 +
+ * chiffrement RFC 8291 `aes128gcm`, vérifiés par vecteur de test (webpush.test.ts).
  */
 export type PushSender = (
   sub: { endpoint: string; p256dh: string; auth: string },
@@ -142,36 +143,7 @@ export async function notifierNouvelleSeance(
   return envois;
 }
 
-/**
- * Implémentation RÉELLE par défaut du sender (injectée en prod via index.ts).
- *
- * ⚠️ ÉTAT HONNÊTE — OSSATURE NON FINALISÉE, NON TESTÉE DE BOUT EN BOUT.
- * Le « Fait quand » de P4.4 mocke le sender : ce code n'est donc couvert par
- * AUCUN test. Deux pièces manquent pour un envoi Web Push réellement conforme
- * (cf. P4.6 du BACKLOG, à finaliser en P7.2/P9.4 avec un navigateur abonné) :
- *
- *   1. SIGNATURE VAPID (JWT ES256) — un push authentifié exige de signer un JWT
- *      avec la clé PRIVÉE VAPID (`env.VAPID_PRIVATE_KEY`). Or la signature
- *      `PushSender (sub, payload)` ne transporte PAS `env` : le câblage prod
- *      devra passer par une factory `creerWebPushSender(env)` au lieu d'injecter
- *      `envoyerWebPush` directement. Sans clé, on ne peut pas poser l'en-tête
- *      `Authorization: vapid …` ⇒ les push services renverront 401/403.
- *   2. CHIFFREMENT du payload (RFC 8291, `aes128gcm`) — un push AVEC corps doit
- *      chiffrer ce corps avec les clés `p256dh`/`auth` de l'abonné (ECDH + HKDF
- *      + AES-128-GCM). NON implémenté ici.
- *
- * En l'état on émet une requête « tickle » (POST sans corps : un push à payload
- * vide ne requiert PAS de chiffrement) vers `sub.endpoint`, ce qui réveille le
- * Service Worker mais ne lui transmet pas `payload`. Tout est Workers-compatible
- * (uniquement `fetch`/Web Crypto, AUCUN import Node `web-push`/`node:crypto`),
- * donc le build Worker ne casse pas. L'appel est best-effort (encapsulé côté
- * `notifierNouvelleSeance`), donc un 401 en prod est silencieux et inoffensif.
- */
-export const envoyerWebPush: PushSender = async (sub, _payload) => {
-  // TODO(P4.6) : signer le JWT VAPID (clés via factory) + chiffrer `_payload`
-  // (RFC 8291) avant de poser un corps. Pour l'instant : « tickle » sans corps.
-  await fetch(sub.endpoint, {
-    method: "POST",
-    headers: { TTL: "86400" },
-  });
-};
+// L'implémentation RÉELLE du sender vit dans lib/webpush.ts (`creerWebPushSender`,
+// factory capturant `env` pour la clé privée VAPID). P4.6 a remplacé l'ossature
+// « tickle » de P4.4 par un envoi conforme (VAPID ES256 + chiffrement RFC 8291),
+// prouvé par le vecteur de test officiel (webpush.test.ts).

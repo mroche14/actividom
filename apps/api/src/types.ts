@@ -33,9 +33,9 @@ export interface Variables {
   db?: BaseSQLiteDatabase<"async", unknown, typeof import("./db/schema.js")>;
   /**
    * Frontière d'envoi Web Push, posée par le middleware racine d'`index.ts`
-   * (= `envoyerWebPush`). Injectable en test pour MOCKER l'envoi (P4.4), comme
-   * `auth`/`db` : le matching d'alertes à la création de séance l'appelle via
-   * `c.get("pushSender")`.
+   * (= `creerWebPushSender(env)`). Injectable en test pour MOCKER l'envoi (P4.4),
+   * comme `auth`/`db` : le matching d'alertes à la création de séance l'appelle
+   * via `c.get("pushSender")`.
    */
   pushSender?: PushSender;
   joueurId?: string;

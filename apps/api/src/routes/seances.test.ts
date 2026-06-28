@@ -444,7 +444,7 @@ describe("GET /:id (détail séance : terrain + inscrits + jauge)", () => {
  * À la création (`POST /api/seances`), le handler doit trouver les Alertes
  * couvrant le terrain (rayon haversine OU commune, cf. `alerteCouvre`) et pousser
  * une notif Web à chaque abonné concerné — SANS jamais faire échouer la création
- * (201 garanti, envoi best-effort). L'envoi réel (`envoyerWebPush`) est une
+ * (201 garanti, envoi best-effort). L'envoi réel (`creerWebPushSender(env)`) est une
  * frontière réseau : on l'INJECTE (`PushSender`) et on le MOCKE ici, exactement
  * comme `auth`/`db`. Le mini-app de test pose donc un 3ᵉ seam `pushSender` dans le
  * contexte avant `.route`, et le mock enregistre `(sub, payload)`.

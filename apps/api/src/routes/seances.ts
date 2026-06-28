@@ -3,7 +3,8 @@ import { and, count, eq, gte, inArray } from "drizzle-orm";
 import { createSeanceSchema, haversineKm } from "@swe/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
-import { notifierNouvelleSeance, envoyerWebPush } from "../lib/notifications.js";
+import { notifierNouvelleSeance } from "../lib/notifications.js";
+import { creerWebPushSender } from "../lib/webpush.js";
 import type { Env, Variables } from "../types.js";
 
 export const seances = new Hono<{ Bindings: Env; Variables: Variables }>();
@@ -137,7 +138,7 @@ seances.post("/", requireJoueur, async (c) => {
         db,
         row,
         terrainRow,
-        c.get("pushSender") ?? envoyerWebPush,
+        c.get("pushSender") ?? creerWebPushSender(c.env),
       );
     }
   } catch {
