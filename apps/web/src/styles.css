@@ -1,5 +1,5 @@
 /* =====================================================================
-   SWE — Thème « Lagon & Gazon » (cf. DESIGN.md, source de vérité)
+   Actividom — Thème « Lagon & Gazon » (cf. DESIGN.md, source de vérité)
    Mobile-first, app-native : top bar mince + barre d'onglets EN BAS.
    ===================================================================== */
 
@@ -1927,9 +1927,9 @@ main {
   isolation: isolate;
 }
 
-/* Filigrane « SWE » discret en bas (équilibre la carte, touche holographique). */
+/* Filigrane « Actividom » discret en bas (équilibre la carte, touche holographique). */
 .player-card::after {
-  content: "SWE";
+  content: "Actividom";
   position: absolute;
   right: 0.95rem;
   bottom: 0.45rem;

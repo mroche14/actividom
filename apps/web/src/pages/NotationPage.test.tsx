@@ -20,7 +20,7 @@
 import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { createNoteSchema } from "@swe/shared";
+import { createNoteSchema } from "@actividom/shared";
 import { NotationPage } from "./NotationPage.js";
 import { api } from "../lib/api.js";
 import type { Inscrit } from "../lib/seances.js";

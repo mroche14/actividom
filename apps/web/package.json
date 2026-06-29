@@ -1,5 +1,5 @@
 {
-  "name": "@swe/web",
+  "name": "@actividom/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
     "@fontsource/archivo": "^5.2.8",
     "@fontsource/hanken-grotesk": "^5.2.8",
     "@protomaps/basemaps": "^5.7.0",
-    "@swe/shared": "workspace:*",
+    "@actividom/shared": "workspace:*",
     "maplibre-gl": "^5.18.0",
     "pmtiles": "^4.4.0",
     "react": "^19.0.0",

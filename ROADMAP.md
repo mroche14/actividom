@@ -92,4 +92,4 @@ Différé, **ne pas commencer sans feu vert**. _Réf. : BACKLOG P10._
 - **PWA d'abord**, enrobée Android via Capacitor/TWA ; iOS = PWA. _ADR 0002._
 - **TypeScript + Workers + D1** partout. _ADR 0001._
 - Langue UI & commentaires : **français**. _DECISIONS.md._
-- Déploiement Worker prod **uniquement** via `pnpm --filter @swe/api deploy:prod` (sinon `APP_URL` repasse à localhost → CORS cassé). _DECISIONS.md._
+- Déploiement Worker prod **uniquement** via `pnpm --filter @actividom/api deploy:prod` (sinon `APP_URL` repasse à localhost → CORS cassé). _DECISIONS.md._

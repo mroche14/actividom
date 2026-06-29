@@ -122,7 +122,7 @@ export function Layout() {
             width="28"
             height="28"
           />
-          SWE
+          Actividom
         </NavLink>
       </header>
 

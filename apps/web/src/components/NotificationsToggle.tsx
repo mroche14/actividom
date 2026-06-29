@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createPushSubscriptionSchema } from "@swe/shared";
+import { createPushSubscriptionSchema } from "@actividom/shared";
 import { api } from "../lib/api.js";
 
 /**
@@ -135,7 +135,7 @@ export function NotificationsToggle() {
 
       {iosNonInstalle ? (
         <p className="hint">
-          Sur iPhone/iPad, ajoute d'abord SWE à ton écran d'accueil
+          Sur iPhone/iPad, ajoute d'abord Actividom à ton écran d'accueil
           (<strong>Partager</strong> → <strong>« Sur l'écran d'accueil »</strong>),
           puis reviens activer les notifications.
         </p>

@@ -5,7 +5,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.swe.guadeloupe",
   appName: "SWE",
-  // Le build web de apps/web. Lancer `pnpm --filter @swe/web build` avant `cap sync`.
+  // Le build web de apps/web. Lancer `pnpm --filter @actividom/web build` avant `cap sync`.
   webDir: "../apps/web/dist",
   // Dev avec live-reload : décommenter et pointer vers le Vite du PC (IP locale).
   // server: { url: "http://192.168.1.20:5173", cleartext: true },

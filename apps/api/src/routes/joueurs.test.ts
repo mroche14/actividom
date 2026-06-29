@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { to99 } from "@swe/shared";
+import { to99 } from "@actividom/shared";
 import { joueurs } from "./joueurs.js";
 import { notes } from "./notes.js";
 import { creerDbDeTest } from "../test/db.js";

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
-import { to99 } from "@swe/shared";
+import { to99 } from "@actividom/shared";
 import { recomputeCarte } from "./carte.js";
 import { creerDbDeTest } from "../test/db.js";
 import { joueur, terrain, seance, carte, note } from "../db/schema.js";

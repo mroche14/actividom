@@ -19,7 +19,7 @@
 import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { haversineKm } from "@swe/shared";
+import { haversineKm } from "@actividom/shared";
 import { Geolocation } from "@capacitor/geolocation";
 import { SeancesListPage } from "./SeancesListPage.js";
 import { api } from "../lib/api.js";

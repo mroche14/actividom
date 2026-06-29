@@ -12,8 +12,8 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
-    "db:generate": "pnpm --filter @swe/api db:generate",
-    "db:migrate:local": "pnpm --filter @swe/api db:migrate:local"
+    "db:generate": "pnpm --filter @actividom/api db:generate",
+    "db:migrate:local": "pnpm --filter @actividom/api db:migrate:local"
   },
   "devDependencies": {
     "vitest": "^4.1.9"

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { and, eq, inArray } from "drizzle-orm";
-import { createNoteSchema } from "@swe/shared";
+import { createNoteSchema } from "@actividom/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
 import { recomputeCarte } from "../lib/carte.js";

@@ -4,7 +4,7 @@ compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 # Base de données D1 (SQLite serverless). Crée-la puis colle l'id ici :
-#   pnpm --filter @swe/api exec wrangler d1 create swe
+#   pnpm --filter @actividom/api exec wrangler d1 create swe
 [[d1_databases]]
 binding = "DB"
 database_name = "swe"
@@ -12,7 +12,7 @@ database_id = "430c7f66-66db-4feb-98ce-91add0272304"
 migrations_dir = "migrations"
 
 # Bucket R2 pour héberger les tuiles Protomaps (.pmtiles) — carte gratuite à vie.
-#   pnpm --filter @swe/api exec wrangler r2 bucket create swe-bucket
+#   pnpm --filter @actividom/api exec wrangler r2 bucket create swe-bucket
 [[r2_buckets]]
 binding = "TILES"
 bucket_name = "swe-bucket"

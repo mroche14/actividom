@@ -18,7 +18,7 @@
 import { describe, expect, it, vi, beforeEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createAlerteSchema, COMMUNES_GUADELOUPE } from "@swe/shared";
+import { createAlerteSchema, COMMUNES_GUADELOUPE } from "@actividom/shared";
 import { AlertesPage } from "./AlertesPage.js";
 import { api } from "../lib/api.js";
 

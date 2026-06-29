@@ -14,7 +14,7 @@ importers:
 
   apps/api:
     dependencies:
-      '@swe/shared':
+      '@actividom/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       better-auth:
@@ -51,6 +51,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@actividom/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@capacitor/camera':
         specifier: ^6.1.1
         version: 6.1.3(@capacitor/core@6.2.1)
@@ -69,9 +72,6 @@ importers:
       '@protomaps/basemaps':
         specifier: ^5.7.0
         version: 5.7.2
-      '@swe/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
       maplibre-gl:
         specifier: ^5.18.0
         version: 5.24.0

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { AxeKey } from "@swe/shared";
+import type { AxeKey } from "@actividom/shared";
 import { PlayerCard } from "../components/PlayerCard.js";
 import { api } from "../lib/api.js";
 import { deconnexion } from "../lib/auth.js";

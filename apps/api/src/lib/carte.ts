@@ -8,7 +8,7 @@ import {
   to99,
   calibrationStatut,
   CALIBRATION_THRESHOLD,
-} from "@swe/shared";
+} from "@actividom/shared";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import { schema } from "../db/index.js";
 

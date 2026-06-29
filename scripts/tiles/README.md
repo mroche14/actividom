@@ -65,7 +65,7 @@ pmtiles show guadeloupe.pmtiles
 ## Étape 2 — Uploader sur R2
 
 ```sh
-pnpm --filter @swe/api exec wrangler r2 object put swe-bucket/guadeloupe.pmtiles \
+pnpm --filter @actividom/api exec wrangler r2 object put swe-bucket/guadeloupe.pmtiles \
   --file=guadeloupe.pmtiles \
   --content-type=application/octet-stream
 ```
@@ -76,7 +76,7 @@ pnpm --filter @swe/api exec wrangler r2 object put swe-bucket/guadeloupe.pmtiles
 Vérifier que l'objet est présent :
 
 ```sh
-pnpm --filter @swe/api exec wrangler r2 object get swe-bucket/guadeloupe.pmtiles --pipe | head -c 16 | xxd
+pnpm --filter @actividom/api exec wrangler r2 object get swe-bucket/guadeloupe.pmtiles --pipe | head -c 16 | xxd
 ```
 
 (Les 7 premiers octets d'un PMTiles v3 sont la chaîne magique `PMTiles`.)

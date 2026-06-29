@@ -9,7 +9,7 @@
  * qu'on injecte (`PushSender`) pour pouvoir la mocker en test.
  */
 import { inArray } from "drizzle-orm";
-import { haversineKm } from "@swe/shared";
+import { haversineKm } from "@actividom/shared";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import { schema } from "../db/index.js";
 

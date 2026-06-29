@@ -4,9 +4,9 @@
  * Les types reflètent ce que renvoient `GET /api/seances` (liste) et
  * `GET /api/seances/:id` (détail) — voir `apps/api/src/routes/seances.ts`.
  * Les libellés d'éclairage / nature d'accès et le format de jauge sont des purs
- * (testables sans DOM) ; la distance s'appuie sur `haversineKm` (@swe/shared).
+ * (testables sans DOM) ; la distance s'appuie sur `haversineKm` (@actividom/shared).
  */
-import { haversineKm, type Coord, type Eclairage, type NatureAcces } from "@swe/shared";
+import { haversineKm, type Coord, type Eclairage, type NatureAcces } from "@actividom/shared";
 
 /** Terrain tel qu'exposé par l'API (sous-ensemble lu par le front). */
 export interface Terrain {

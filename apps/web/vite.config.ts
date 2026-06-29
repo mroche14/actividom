@@ -16,8 +16,8 @@ export default defineConfig({
         // (perte de l'install existante). N.B. : ne corrige PAS le warning Play
         // Protect (targetSdk du WebAPK fixé par Google) — cf. ADR 0003.
         id: "/",
-        name: "SWE — Foot en Guadeloupe",
-        short_name: "SWE",
+        name: "Actividom — Foot en Guadeloupe",
+        short_name: "Actividom",
         description: "Trouve, organise et rejoins des séances de foot près de chez toi.",
         lang: "fr",
         theme_color: "#0a7d39",

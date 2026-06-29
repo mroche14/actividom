@@ -8,7 +8,7 @@ import {
   createTerrainSchema,
   type Eclairage,
   type NatureAcces,
-} from "@swe/shared";
+} from "@actividom/shared";
 import { api } from "../lib/api.js";
 import { labelEclairage, labelNatureAcces } from "../lib/seances.js";
 
@@ -141,7 +141,7 @@ export function CreerTerrainPage() {
     <section className="page page--formulaire">
       <h1>Créer un terrain</h1>
       <p className="form-intro">
-        Ajoute un city, un stade ou un terrain libre à la carte SWE — les autres
+        Ajoute un city, un stade ou un terrain libre à la carte Actividom — les autres
         joueurs pourront y organiser des séances.
       </p>
 

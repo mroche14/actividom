@@ -7,7 +7,7 @@ import {
   RATING_MAX,
   createNoteSchema,
   type AxeKey,
-} from "@swe/shared";
+} from "@actividom/shared";
 import { api } from "../lib/api.js";
 import { messagesZod } from "../lib/zodErreurs.js";
 import type { Inscrit } from "../lib/seances.js";

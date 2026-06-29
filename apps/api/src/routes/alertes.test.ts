@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { COMMUNES_GUADELOUPE } from "@swe/shared";
+import { COMMUNES_GUADELOUPE } from "@actividom/shared";
 import { alertes } from "./alertes.js";
 import { creerDbDeTest } from "../test/db.js";
 import { joueur, alerte } from "../db/schema.js";

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { createPushSubscriptionSchema } from "@swe/shared";
+import { createPushSubscriptionSchema } from "@actividom/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
 import type { Env, Variables } from "../types.js";

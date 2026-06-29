@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { createSeanceSchema } from "@swe/shared";
+import { createSeanceSchema } from "@actividom/shared";
 import { api } from "../lib/api.js";
 import type { Terrain } from "../lib/seances.js";
 

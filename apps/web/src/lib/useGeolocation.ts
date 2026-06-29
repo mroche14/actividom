@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Geolocation } from "@capacitor/geolocation";
-import type { Coord } from "@swe/shared";
+import type { Coord } from "@actividom/shared";
 
 /**
  * Récupère UNE fois la position de l'appareil (pour calculer la distance aux

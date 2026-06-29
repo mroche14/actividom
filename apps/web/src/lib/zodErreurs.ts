@@ -5,7 +5,7 @@
  * restent seuls.
  *
  * Typage structurel (`flatten()`) pour ne pas dépendre directement de `zod`
- * côté front : la dépendance vit dans `@swe/shared`.
+ * côté front : la dépendance vit dans `@actividom/shared`.
  */
 type ErreurAplatissable = {
   flatten(): {

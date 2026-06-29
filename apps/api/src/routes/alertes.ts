@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { and, eq } from "drizzle-orm";
-import { createAlerteSchema, rayonKmFromMinutes } from "@swe/shared";
+import { createAlerteSchema, rayonKmFromMinutes } from "@actividom/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
 import type { Env, Variables } from "../types.js";

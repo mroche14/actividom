@@ -33,7 +33,7 @@ Compte → (le tien) → permissions :
 
 - **Local** : copier `apps/api/.dev.vars.example` → `apps/api/.dev.vars` (ignoré par git) et y mettre les valeurs.
 - **Pour la boucle** : exporter `CLOUDFLARE_ACCOUNT_ID` et `CLOUDFLARE_API_TOKEN` dans le shell qui lance la boucle (wrangler les lit automatiquement).
-- **Prod** : `pnpm --filter @swe/api exec wrangler secret put NOM_DU_SECRET`.
+- **Prod** : `pnpm --filter @actividom/api exec wrangler secret put NOM_DU_SECRET`.
 
 ## TL;DR — le minimum pour démarrer le déploiement autonome
 

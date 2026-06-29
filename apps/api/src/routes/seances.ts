@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { and, count, eq, gte, inArray } from "drizzle-orm";
-import { createSeanceSchema, haversineKm } from "@swe/shared";
+import { createSeanceSchema, haversineKm } from "@actividom/shared";
 import { getDb, schema } from "../db/index.js";
 import { requireJoueur } from "../middleware.js";
 import { notifierNouvelleSeance } from "../lib/notifications.js";

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { AXES, type AxeKey } from "@swe/shared";
+import { AXES, type AxeKey } from "@actividom/shared";
 
 export interface PlayerCardProps {
   pseudo: string;

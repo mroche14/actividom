@@ -20,7 +20,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createPushSubscriptionSchema } from "@swe/shared";
+import { createPushSubscriptionSchema } from "@actividom/shared";
 import { NotificationsToggle } from "./NotificationsToggle.js";
 import { api } from "../lib/api.js";
 
@@ -153,7 +153,7 @@ describe("NotificationsToggle", () => {
     render(<NotificationsToggle />);
 
     // Sans PWA installée, le push iOS n'existe pas ⇒ on guide vers l'installation.
-    expect(screen.getByText(/ajoute d'abord SWE/i)).toBeInTheDocument();
+    expect(screen.getByText(/ajoute d'abord Actividom/i)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /activer les notifications/i }),
     ).not.toBeInTheDocument();

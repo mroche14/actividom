@@ -51,7 +51,7 @@ swe_app/
 pnpm install
 
 # 1) Base D1 (une fois) — crée la base et colle son id dans apps/api/wrangler.toml
-pnpm --filter @swe/api exec wrangler d1 create swe
+pnpm --filter @actividom/api exec wrangler d1 create swe
 
 # 2) Génère et applique les migrations en local
 pnpm db:generate
@@ -75,9 +75,9 @@ Secrets locaux : copier `apps/api/.dev.vars.example` → `apps/api/.dev.vars` et
 ## Déploiement (Cloudflare)
 
 - Front : **Cloudflare Pages** (build `apps/web`).
-- API : **Workers** (`pnpm --filter @swe/api deploy`).
+- API : **Workers** (`pnpm --filter @actividom/api deploy`).
 - DB : **D1** (`pnpm db:migrate:remote`).
-- Android : `pnpm --filter @swe/web build` puis dans `mobile/` : `pnpm add:android && pnpm sync && pnpm open:android`.
+- Android : `pnpm --filter @actividom/web build` puis dans `mobile/` : `pnpm add:android && pnpm sync && pnpm open:android`.
 
 ## Feuille de route
 

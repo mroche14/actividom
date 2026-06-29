@@ -1,4 +1,4 @@
-// Génère les icônes PWA on-brand (ballon de foot blanc sur fond vert SWE) à
+// Génère les icônes PWA on-brand (ballon de foot blanc sur fond vert Actividom) à
 // partir d'une source SVG vectorielle, puis rasterise en PNG aux dimensions
 // EXACTES attendues par le manifest / iOS.
 //

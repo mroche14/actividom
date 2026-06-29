@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { COMMUNES_GUADELOUPE, createAlerteSchema } from "@swe/shared";
+import { COMMUNES_GUADELOUPE, createAlerteSchema } from "@actividom/shared";
 import { MapView } from "../components/MapView.js";
 import { NotificationsToggle } from "../components/NotificationsToggle.js";
 import { api } from "../lib/api.js";

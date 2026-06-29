@@ -83,7 +83,7 @@ export function InstallPrompt() {
     <aside className="install" aria-label="Installer l'application">
       <span className="install__icone" aria-hidden="true">⚽</span>
       <div className="install__corps">
-        <p className="install__titre">Installe SWE</p>
+        <p className="install__titre">Installe Actividom</p>
         {invite ? (
           <p className="install__texte">
             Ajoute l'app à ton écran d'accueil — accès rapide, même hors-ligne.
