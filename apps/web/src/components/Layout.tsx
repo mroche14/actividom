@@ -114,8 +114,15 @@ export function Layout() {
     <div className="app">
       <header className="appbar">
         <NavLink to="/" className="logo" end>
-          <span aria-hidden="true">⚽</span> SWE
-          <span className="logo__pastille" aria-hidden="true" />
+          <img
+            className="logo__img"
+            src="/logo-swe.svg"
+            alt=""
+            aria-hidden="true"
+            width="28"
+            height="28"
+          />
+          SWE
         </NavLink>
       </header>
 
@@ -174,6 +181,9 @@ export function Layout() {
             onClick={() => setMenuOuvert((v) => !v)}
           >
             <IconPlus />
+            {/* Libellé visible uniquement en nav latérale (desktop ≥1024px) ;
+                le nom accessible reste « Créer » via aria-label en toutes tailles. */}
+            <span className="creer__label">Créer</span>
           </button>
         </div>
 

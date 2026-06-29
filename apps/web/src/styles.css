@@ -163,14 +163,12 @@ a:hover {
   align-items: center;
   gap: 0.4rem;
 }
-.logo__pastille {
-  /* Petit liseré gazon→lagon sous le ballon : signature de marque discrète. */
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--gazon-clair), var(--lagon));
-  box-shadow: 0 0 0 3px var(--gazon-voile);
+.logo__img {
+  /* Emblème de marque (SVG) : net à toute taille, carré (pas de distorsion). */
+  display: block;
+  width: 1.55rem;
+  height: 1.55rem;
+  filter: drop-shadow(0 1px 2px rgba(10, 32, 26, 0.18));
 }
 
 main {
@@ -306,6 +304,11 @@ main {
 }
 .creer__fab[aria-expanded="true"] svg {
   transform: rotate(45deg);
+}
+/* Libellé du FAB : masqué en barre d'onglets (icône seule) ; révélé en nav
+   latérale desktop, où « Créer » devient un bouton plein proéminent. */
+.creer__label {
+  display: none;
 }
 
 /* Menu d'actions du FAB : petite carte au-dessus du bouton central. */
@@ -477,6 +480,18 @@ main {
   border: 1px solid var(--ligne);
   box-shadow: var(--ombre-m);
 }
+/* Carte héro plus généreuse à mesure que l'écran grandit (tablette / desktop). */
+@media (min-width: 768px) {
+  .map {
+    height: 400px;
+  }
+}
+@media (min-width: 1024px) {
+  .map {
+    height: 460px;
+    border-radius: var(--r-xl);
+  }
+}
 .maplibregl-popup-content {
   border-radius: var(--r-s);
   box-shadow: var(--ombre-l);
@@ -642,6 +657,91 @@ main {
 .vide strong {
   color: var(--encre);
   font-size: 1.05rem;
+}
+/* Illustration légère dans un état vide compact (ex. profil « connecte-toi »). */
+.vide__illu {
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-l);
+  box-shadow: var(--ombre-m);
+  margin-bottom: var(--esp-1);
+}
+
+/* ---------------------------------------------------------------------
+   État vide « héro » de l'accueil : l'illustration premium + 2 CTA.
+   Centré et généreux en mobile/tablette ; passe en 2 colonnes posées
+   sur desktop (illustration | invitation) pour remplir l'espace.
+   --------------------------------------------------------------------- */
+.accueil-vide {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--esp-4);
+  max-width: 540px;
+  margin: var(--esp-3) auto 0;
+  padding: var(--esp-3) var(--esp-2) var(--esp-5);
+}
+.accueil-vide__illu {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--r-xl);
+  border: 1px solid var(--ligne);
+  box-shadow: var(--ombre-l);
+}
+.accueil-vide__texte {
+  display: grid;
+  justify-items: center;
+  gap: var(--esp-3);
+}
+.accueil-vide__texte strong {
+  font-family: var(--police-display);
+  font-weight: 800;
+  font-size: clamp(1.3rem, 4.5vw, 1.7rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--encre);
+}
+.accueil-vide__invite {
+  max-width: 40ch;
+  color: var(--encre-doux);
+  font-size: 1rem;
+}
+.accueil-vide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp-3);
+  margin-top: var(--esp-1);
+}
+.accueil-vide__actions .bouton,
+.accueil-vide__actions .bouton-secondaire {
+  min-height: 44px;
+}
+
+/* Tablette & desktop : héro posé sur 2 colonnes, aligné à gauche, qui respire. */
+@media (min-width: 768px) {
+  .accueil-vide {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    align-items: center;
+    justify-items: stretch;
+    text-align: left;
+    max-width: 880px;
+    gap: var(--esp-6);
+    padding-block: var(--esp-5) var(--esp-6);
+  }
+  .accueil-vide__illu {
+    max-width: 100%;
+  }
+  .accueil-vide__texte {
+    justify-items: start;
+  }
+  .accueil-vide__actions {
+    justify-content: flex-start;
+  }
 }
 
 .erreur {
@@ -841,10 +941,16 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-/* Desktop : la liste passe en grille 2 colonnes (le conteneur reste centré). */
+/* Grille de cards responsive : 1 col (mobile) · 2 col (tablette) · 3 col (desktop). */
 @media (min-width: 680px) {
   .seances {
     grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1024px) {
+  .seances {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--esp-4);
   }
 }
 
@@ -2103,6 +2209,191 @@ main {
   width: 100%;
   max-width: 30rem;
   padding: var(--esp-7) var(--esp-5);
+}
+
+/* =====================================================================
+   RESPONSIVE — tablette (≥768px) & desktop (≥1024px)
+   UNE seule structure de nav, re-stylée par breakpoint : barre d'onglets
+   EN BAS sous 1024px ; NAV LATÉRALE gauche au-delà (les mêmes onglets
+   deviennent la sidebar, les noms accessibles ne changent pas). Le
+   contenu se centre et respire ; le mobile n'est pas régressé.
+   ===================================================================== */
+
+/* --- Tablette : conteneur (contenu + barre d'onglets) un peu plus large. --- */
+@media (min-width: 768px) {
+  :root {
+    --conteneur: 800px;
+  }
+}
+
+/* --- Desktop : nav latérale gauche + contenu centré (viewport − sidebar). --- */
+@media (min-width: 1024px) {
+  :root {
+    --sidebar-w: 248px;
+  }
+
+  /* La sidebar (appbar + tabbar) et le bandeau install sont fixes : seul `main`
+     reste dans le flux. En bloc, `main` remplit la largeur moins la sidebar de
+     façon déterministe (le flux colonne mobile n'a plus lieu d'être ici). */
+  .app {
+    display: block;
+  }
+
+  /* Sidebar = logo (appbar) en haut + nav (tabbar) dessous : MÊME colonne fixe.
+     Les deux partagent fond translucide + filet droit pour se lire comme un panneau. */
+  .appbar {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: var(--sidebar-w);
+    height: 84px;
+    padding: 0 var(--esp-5);
+    background: color-mix(in srgb, var(--blanc) 90%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: none;
+    border-right: 1px solid var(--ligne);
+    z-index: 45;
+  }
+  .logo {
+    font-size: 1.4rem;
+    gap: 0.55rem;
+  }
+  .logo__img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* La barre d'onglets devient la nav verticale (sous le logo). */
+  .tabbar {
+    left: 0;
+    top: 84px;
+    bottom: 0;
+    transform: none;
+    width: var(--sidebar-w);
+    max-width: none;
+    height: auto;
+    padding: var(--esp-3) var(--esp-3) calc(var(--safe-bas) + var(--esp-4));
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    background: color-mix(in srgb, var(--blanc) 90%, transparent);
+    border-top: none;
+    border-right: 1px solid var(--ligne);
+    box-shadow: 6px 0 24px -20px rgba(10, 32, 26, 0.4);
+  }
+
+  /* Items : icône + label en ligne (alignés à gauche) ; pilule active douce. */
+  .tabbar__item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--esp-3);
+    min-height: 46px;
+    padding: 0.62rem 0.8rem;
+    border-radius: var(--r-m);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .tabbar__item svg {
+    width: 21px;
+    height: 21px;
+  }
+  .tabbar__item.is-actif {
+    background: var(--gazon-voile);
+    color: var(--gazon-deep);
+  }
+  .tabbar__item:hover {
+    background: color-mix(in srgb, var(--gazon) 7%, transparent);
+    color: var(--encre);
+  }
+  .tabbar__item.is-actif:hover {
+    color: var(--gazon-deep);
+  }
+
+  /* « Créer » : bouton plein proéminent, posé en tête de la nav (sous le logo). */
+  .creer {
+    order: -1;
+    align-self: stretch;
+    position: relative;
+    z-index: 3;
+    display: block;
+    margin-bottom: var(--esp-2);
+  }
+  .creer__fab {
+    position: static;
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-pill);
+    padding: 0.72rem 1rem;
+    gap: 0.5rem;
+    box-shadow: var(--ombre-gazon), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .creer__fab:hover {
+    transform: translateY(-1px);
+  }
+  .creer__label {
+    display: inline;
+    font-family: var(--police-corps);
+    font-weight: 800;
+    font-size: 0.98rem;
+    letter-spacing: 0.01em;
+  }
+
+  /* Menu d'actions : tombe SOUS le bouton (plus de flèche), au-dessus des items. */
+  .creer__menu {
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    transform: none;
+    min-width: 0;
+    width: 100%;
+    z-index: 50;
+    animation: menu-bas var(--dur-2) var(--ease) both;
+  }
+  .creer__menu::after {
+    display: none;
+  }
+
+  /* Contenu : décalé de la sidebar, centré et aéré (formulaires resserrés). */
+  main {
+    width: auto; /* la marge gauche (sidebar) réduit la largeur au lieu de déborder */
+    margin-left: var(--sidebar-w);
+    max-width: none;
+    padding: var(--esp-6) clamp(1.5rem, 4vw, 3.5rem) var(--esp-7);
+  }
+  .page {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .page--accueil {
+    max-width: 1200px;
+  }
+  .page--formulaire {
+    max-width: 580px;
+  }
+  .notation {
+    max-width: none;
+  }
+
+  /* Bandeau d'installation : en bas à DROITE du contenu (ne couvre pas la nav). */
+  .install {
+    left: auto;
+    right: var(--esp-5);
+    bottom: var(--esp-5);
+    transform: none;
+    width: min(400px, calc(100vw - var(--sidebar-w) - 2 * var(--esp-5)));
+  }
+}
+
+@keyframes menu-bas {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* =====================================================================

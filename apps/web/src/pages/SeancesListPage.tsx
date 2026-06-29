@@ -79,7 +79,7 @@ export function SeancesListPage() {
   }, []);
 
   return (
-    <section className="page">
+    <section className="page page--accueil">
       <h1>Séances près de toi</h1>
       {/* Ancre de l'onglet « Carte » (barre d'onglets) : focus sur la carte. */}
       <div id="carte">
@@ -96,10 +96,31 @@ export function SeancesListPage() {
       )}
       {!erreur && items === null && <p className="hint">Chargement des séances…</p>}
       {!erreur && items !== null && items.length === 0 && (
-        <div className="vide">
-          <span className="vide__emoji" aria-hidden="true">⚽</span>
-          <strong>Aucune séance à venir près de toi</strong>
-          <span>Sois le premier à en organiser une.</span>
+        <div className="accueil-vide">
+          <img
+            className="accueil-vide__illu"
+            src="/illu-seances-vide.webp"
+            alt=""
+            width="900"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="accueil-vide__texte">
+            <strong>Aucune séance à venir près de toi</strong>
+            <p className="accueil-vide__invite">
+              Organise la première : choisis un terrain, fixe l'heure et lance
+              l'invitation. ⚽
+            </p>
+            <div className="accueil-vide__actions">
+              <Link className="bouton" to="/seances/nouvelle">
+                Organiser une séance
+              </Link>
+              <Link className="bouton-secondaire" to="/terrains/nouveau">
+                Ajouter un terrain
+              </Link>
+            </div>
+          </div>
         </div>
       )}
 

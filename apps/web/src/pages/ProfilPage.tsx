@@ -128,7 +128,15 @@ export function ProfilPage() {
       <section className="page profil">
         <h1>Mon profil</h1>
         <div className="vide profil__vide">
-          <span className="vide__emoji" aria-hidden="true">🪪</span>
+          <img
+            className="vide__illu"
+            src="/illu-seances-vide.webp"
+            alt=""
+            width="900"
+            height="900"
+            loading="lazy"
+            decoding="async"
+          />
           <strong>Connecte-toi pour voir ta carte</strong>
           <span>Ta carte joueur façon FIFA et tes 5 axes t'attendent.</span>
           <Link className="bouton" to="/connexion">
