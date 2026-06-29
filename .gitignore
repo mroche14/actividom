@@ -16,7 +16,9 @@ scratchpad/
 .playwright-mcp/
 
 # Capacitor / Android
-mobile/android/
+# mobile/android/ est désormais versionné (projet généré par `cap add android`,
+# correctif Play Protect / targetSdk). Son .gitignore interne exclut déjà
+# build/, .gradle/, local.properties, assets web copiés et configs générées.
 mobile/ios/
 mobile/www/
 
