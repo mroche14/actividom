@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/readme-hero.jpg" alt="Actividom — séances de foot du soir en Guadeloupe : terrain de quartier au coucher de soleil, lagon turquoise et relief volcanique en fond" width="100%">
+</p>
+
 # SWE — Foot informel en Guadeloupe
 
 Application **web (PWA) + Android** pour **découvrir, organiser et rejoindre** des séances de football informelles entre amis (« SWE ») en Guadeloupe — et pour cartographier les terrains, leurs autorisations et les contacts qui en permettent l'usage.
