@@ -10,6 +10,12 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
+        // `id` stable : ancre l'identité de la PWA à l'origine, indépendamment
+        // de `start_url`. Sans lui, Chrome dérive l'identité de `start_url` ;
+        // un futur changement de `start_url` re-minterait alors un NOUVEAU WebAPK
+        // (perte de l'install existante). N.B. : ne corrige PAS le warning Play
+        // Protect (targetSdk du WebAPK fixé par Google) — cf. ADR 0003.
+        id: "/",
         name: "SWE — Foot en Guadeloupe",
         short_name: "SWE",
         description: "Trouve, organise et rejoins des séances de foot près de chez toi.",
