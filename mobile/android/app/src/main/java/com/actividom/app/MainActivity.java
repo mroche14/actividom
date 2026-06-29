@@ -1,4 +1,4 @@
-package com.swe.guadeloupe;
+package com.actividom.app;
 
 import com.getcapacitor.BridgeActivity;
 

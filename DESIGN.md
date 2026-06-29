@@ -1,6 +1,6 @@
-# SWE — Système de design « Lagon & Gazon »
+# Actividom — Système de design « Lagon & Gazon »
 
-Source de vérité du design de la PWA SWE (foot informel en Guadeloupe). Mobile-first,
+Source de vérité du design de la PWA Actividom (foot informel en Guadeloupe). Mobile-first,
 app-native, chaleureux et sportif. Tout ce qui suit est implémenté dans
 `apps/web/src/styles.css` (tokens `:root`) et appliqué par les composants.
 
@@ -76,7 +76,7 @@ Ombres douces et légèrement teintées (jamais du noir pur) : `--ombre-s/m/l`, 
     « Créer une séance » / « Créer un terrain ».
   - « Séances » et « Carte » partagent la page `/` (carte en tête + liste) ;
     « Carte » cible l'ancre `#carte` (focus sur la carte).
-- **Top bar** mince (`.appbar`, sticky, translucide) : wordmark `⚽ SWE` — identité
+- **Top bar** mince (`.appbar`, sticky, translucide) : wordmark `⚽ Actividom` — identité
   discrète, les titres de page sont portés par les `<h1>`.
 - **Liste séances** : carte en tête + **cards** scrollables (nom du terrain en
   display, chips éclairage/distance, **jauge en pilule** colorée, date tabulaire).

@@ -10,7 +10,7 @@ Sur **Samsung Internet** (navigateur par défaut de l'appareil **Samsung** de
 l'humain), presser « Installer » depuis `https://swe-web-ctf.pages.dev` (aucune
 app native installée) déclenche un blocage **Google Play Protect** :
 
-> *Unsafe app blocked — SWE — This app was built for an older version of Android
+> *Unsafe app blocked — Actividom — This app was built for an older version of Android
 > and doesn't include the latest privacy protections.*
 
 > ⚠️ **Correction de diagnostic** : le handoff de session supposait *Chrome

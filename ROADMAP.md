@@ -1,4 +1,4 @@
-# ROADMAP — SWE
+# ROADMAP — Actividom
 
 > Vue **stratégique** et tournée vers l'avenir. Le détail tâche-par-tâche vit dans
 > `docs/loop/BACKLOG.md` ; les décisions d'archi dans `docs/adr/` ; les arbitrages

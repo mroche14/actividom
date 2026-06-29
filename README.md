@@ -2,11 +2,11 @@
   <img src="docs/readme-hero.jpg" alt="Actividom — séances de foot du soir en Guadeloupe : terrain de quartier au coucher de soleil, lagon turquoise et relief volcanique en fond" width="100%">
 </p>
 
-# SWE — Foot informel en Guadeloupe
+# Actividom — Foot informel en Guadeloupe
 
-Application **web (PWA) + Android** pour **découvrir, organiser et rejoindre** des séances de football informelles entre amis (« SWE ») en Guadeloupe — et pour cartographier les terrains, leurs autorisations et les contacts qui en permettent l'usage.
+**Actividom** : application **web (PWA) + Android** pour **découvrir, organiser et rejoindre** des séances de football informelles entre amis (un « swe » en créole) en Guadeloupe — et pour cartographier les terrains, leurs autorisations et les contacts qui en permettent l'usage.
 
-> **SWE** : terme créole désignant une séance de foot informelle entre amis. Dans le code, on dit **Séance**. Tout le vocabulaire est figé dans [`CONTEXT.md`](./CONTEXT.md).
+> **« swe »** : terme créole désignant une séance de foot informelle entre amis — le concept au cœur d'**Actividom**. Dans le code, on dit **Séance**. Tout le vocabulaire est figé dans [`CONTEXT.md`](./CONTEXT.md).
 
 ## Ce que fait l'app
 

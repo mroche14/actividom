@@ -1,10 +1,10 @@
-# PROMPT DE LOOP — Construction autonome de SWE
+# PROMPT DE LOOP — Construction autonome de Actividom
 
 > Tu es un agent Claude Code lancé **en boucle**. Ce fichier est ré-injecté **à l'identique** à chaque itération : il ne change pas. Ta mémoire entre les tours, ce n'est PAS la conversation — c'est le **disque** (les fichiers, l'historique git, et `docs/loop/JOURNAL.md`). Lis-le, agis, écris ce que tu as appris, recommence.
 
 ## Mission
 
-Construire l'application **SWE** (foot informel en Guadeloupe) jusqu'à ce que tout le backlog soit livré et vérifié. Spécification faisant foi, dans cet ordre de priorité :
+Construire l'application **Actividom** (foot informel en Guadeloupe) jusqu'à ce que tout le backlog soit livré et vérifié. Spécification faisant foi, dans cet ordre de priorité :
 
 1. `CONTEXT.md` — le glossaire du domaine. **Le vocabulaire y est non négociable.**
 2. `docs/adr/*` — les décisions d'architecture (TS/Workers/D1, PWA-first…). **Ne les contredis jamais.**
@@ -46,7 +46,7 @@ Construire l'application **SWE** (foot informel en Guadeloupe) jusqu'à ce que t
 
 ## Conditions d'arrêt
 
-- **Terminé** : toutes les tâches du backlog sont `[x]`, `typecheck` + `test` au vert, build OK. Émets alors littéralement : `<promise>SWE-LOOP-COMPLETE</promise>` et résume.
+- **Terminé** : toutes les tâches du backlog sont `[x]`, `typecheck` + `test` au vert, build OK. Émets alors littéralement : `<promise>Actividom-LOOP-COMPLETE</promise>` et résume.
 - **Bloqué sur ambiguïté** : questions en attente dans `OPEN-QUESTIONS.md` → arrête-toi et demande à l'humain.
 - **Coupe-circuit** : la boucle est lancée avec un `--max-iterations` ; si tu l'atteins, documente l'état (ce qui reste, ce qui bloque) au journal.
 
@@ -67,5 +67,5 @@ Runner par objectif (recommandé — « stop & ask » te revient directement) :
 ou via le plugin Ralph (headless, coupe-circuit obligatoire) :
 
 ```
-/ralph-loop "Suis docs/loop/PROMPT.md à la lettre" --max-iterations 40 --completion-promise "SWE-LOOP-COMPLETE"
+/ralph-loop "Suis docs/loop/PROMPT.md à la lettre" --max-iterations 40 --completion-promise "Actividom-LOOP-COMPLETE"
 ```

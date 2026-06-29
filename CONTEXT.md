@@ -1,6 +1,6 @@
-# SWE — Séances de foot en Guadeloupe
+# Actividom — Séances de foot en Guadeloupe
 
-Application (web + mobile) pour découvrir, organiser et rejoindre des séances de football informelles entre amis (« SWE ») en Guadeloupe, et pour gérer les terrains et les autorisations qui permettent d'y jouer.
+**Actividom** — application (web + mobile) pour découvrir, organiser et rejoindre des séances de football informelles entre amis (un « swe » en créole) en Guadeloupe, et pour gérer les terrains et les autorisations qui permettent d'y jouer.
 
 ## Language
 
