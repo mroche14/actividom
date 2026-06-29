@@ -22,7 +22,10 @@ app.use("*", async (c, next) => {
     // Worker en prod, cf. P9.4) : sans `exposeHeaders`, le navigateur RÉCEPTIONNE
     // bien le corps 206 mais MASQUE ces en-têtes au JS (pmtiles.js en a besoin pour
     // connaître l'octet de fin / la taille totale). On les expose donc explicitement.
-    exposeHeaders: ["Content-Range", "Content-Length", "Accept-Ranges"],
+    // `set-auth-token` : le plugin Bearer y renvoie le jeton de session à la
+    // connexion/inscription ; sans l'exposer, le JS du front (autre origine en
+    // prod) ne pourrait pas le lire.
+    exposeHeaders: ["Content-Range", "Content-Length", "Accept-Ranges", "set-auth-token"],
   })(c, next);
 });
 

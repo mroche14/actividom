@@ -8,6 +8,7 @@
  * Drizzle/D1 est à brancher ici. Voir https://better-auth.com.
  */
 import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { getDb } from "./db/index.js";
 import { creerOuMajProfilJoueur } from "./lib/profil.js";
@@ -16,8 +17,22 @@ import type { Env } from "./types.js";
 export function createAuth(env: Env) {
   return betterAuth({
     secret: env.BETTER_AUTH_SECRET,
-    baseURL: env.APP_URL,
+    // `baseURL` est INFÉRÉ de la requête (Worker multi-domaine : localhost:8787 en
+    // dev, *.workers.dev en prod). On NE le fige PAS sur APP_URL, qui est l'origine
+    // du FRONT (Pages), pas celle de l'API. APP_URL sert de `trustedOrigin` : le
+    // contrôle anti-CSRF de Better Auth compare l'en-tête Origin à cette liste.
+    trustedOrigins: [env.APP_URL],
     database: drizzleAdapter(getDb(env), { provider: "sqlite" }),
+    // Connexion e-mail + mot de passe, SANS vérification d'e-mail (on peut tester
+    // tout de suite). Le mot de passe est HACHÉ (scrypt, salé) par Better Auth —
+    // jamais stocké en clair. Min. 8 caractères par défaut.
+    emailAndPassword: { enabled: true },
+    // Auth par TOKEN (en plus du cookie) : le jeton de session revient dans l'en-tête
+    // `set-auth-token` à la connexion ; le front l'envoie ensuite en
+    // `Authorization: Bearer …`. Indispensable car le front (Pages) et l'API (Worker)
+    // sont des SITES différents en prod ⇒ un cookie serait tiers (bloqué). Marche
+    // aussi dans l'app Capacitor. Cf. ROADMAP M1.
+    plugins: [bearer()],
     // Au premier login OAuth, Better Auth crée la ligne `user` ; ce hook
     // « après création » matérialise alors le PROFIL métier `joueur`
     // (pseudo/avatar dérivés de l'OAuth). Idempotent côté `joueur` (P1.3).

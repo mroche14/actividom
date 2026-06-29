@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { AxeKey } from "@swe/shared";
 import { PlayerCard } from "../components/PlayerCard.js";
 import { api } from "../lib/api.js";
+import { deconnexion } from "../lib/auth.js";
 
 /**
  * Réponse de `GET /api/auth/get-session` (Better Auth, monté sous `/api/auth/*`) :
@@ -55,6 +56,7 @@ export function ProfilPage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [reevaluationEnCours, setReevaluationEnCours] = useState(false);
+  const navigate = useNavigate();
 
   // 1) Résolution de « moi » : lecture seule de la session Better Auth.
   useEffect(() => {
@@ -112,6 +114,14 @@ export function ProfilPage() {
     } finally {
       setReevaluationEnCours(false);
     }
+  }
+
+  // Déconnexion : ferme la session serveur, efface le token, retour à /connexion.
+  async function seDeconnecter() {
+    await deconnexion();
+    setMoi(null);
+    setCarte(null);
+    navigate("/connexion");
   }
 
   if (!sessionChargee) {
@@ -225,6 +235,12 @@ export function ProfilPage() {
           </p>
         </div>
       )}
+
+      <div className="profil__deconnexion">
+        <button type="button" className="lien-action" onClick={seDeconnecter}>
+          Se déconnecter
+        </button>
+      </div>
     </section>
   );
 }

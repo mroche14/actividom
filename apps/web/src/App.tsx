@@ -6,6 +6,7 @@ import { NotationPage } from "./pages/NotationPage.js";
 import { CreerSeancePage } from "./pages/CreerSeancePage.js";
 import { CreerTerrainPage } from "./pages/CreerTerrainPage.js";
 import { ProfilPage } from "./pages/ProfilPage.js";
+import { ConnexionPage } from "./pages/ConnexionPage.js";
 import { AlertesPage } from "./pages/AlertesPage.js";
 import { DemoCartePage } from "./pages/DemoCartePage.js";
 import { NotFoundPage } from "./pages/NotFoundPage.js";
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="seances/:id/noter" element={<NotationPage />} />
         <Route path="terrains/nouveau" element={<CreerTerrainPage />} />
         <Route path="profil" element={<ProfilPage />} />
+        <Route path="connexion" element={<ConnexionPage />} />
         <Route path="alertes" element={<AlertesPage />} />
         {/* Démo de la carte signature, montée en développement uniquement. */}
         {import.meta.env.DEV && (
