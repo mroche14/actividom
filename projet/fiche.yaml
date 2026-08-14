@@ -1,0 +1,50 @@
+nom: swe_app
+objectif: >-
+  Actividom : application web (PWA) + Android pour découvrir, organiser et rejoindre
+  des séances de football informelles entre amis (un « swe » en créole) en Guadeloupe,
+  avec cartographie des terrains, de leurs autorisations d'accès et de leur éclairage.
+  Public : joueurs amateurs de foot en Guadeloupe.
+archetype: hub-2-audiences
+statut: actif
+sante: orange
+prochaine-etape: >-
+  Jalon M1 en tête de ROADMAP (avant suppression) : activer le login — Google OAuth
+  (créer un client OAuth dans Google Cloud Console, déposer les clés) et Email OTP
+  via Resend (implémenter sendVerificationOTP()). Nécessite une action humaine
+  (clés/compte) avant de débloquer P1.4 (UI connexion Google), P6.7 (flux
+  authentifiés end-to-end) et le login prod (P9.4).
+revu-le: 2026-08-14
+stacks:
+- React + Vite (PWA)
+- TypeScript + Hono sur Cloudflare Workers
+- Cloudflare D1 (SQLite) + Drizzle ORM
+- Better Auth (OAuth Google/Apple, email+mot de passe)
+- MapLibre GL + tuiles Protomaps sur R2
+- Capacitor (Android)
+surfaces:
+- type: web (PWA)
+  chemin: apps/web
+  url: https://swe-web-ctf.pages.dev
+- type: backend/API
+  chemin: apps/api
+  url: https://swe-api.services-665.workers.dev
+- type: mobile Android
+  chemin: mobile/
+deploiement:
+  etat: demo
+  note: >-
+    Front Cloudflare Pages (200) et API Worker (/health -> 200 {ok:true}, /api/terrains
+    -> 200) vivants et confirmés le 2026-08-14. Mais le login (Google OAuth + email OTP)
+    est encore bloqué faute de clés Google/compte Resend (jalon M1 de ROADMAP.md) :
+    personne ne peut s'inscrire/utiliser l'app en conditions réelles. Un flux
+    email+mot de passe existe côté API (commit 494c0a7) mais sans UI front branchée.
+    C'est une démo fonctionnelle publique, pas un usage réel.
+suivi:
+  outil: plane
+  instance: https://plane.systemx.tech
+  espace: system-x
+  projet: SWEAP
+secrets:
+  outil: aucun
+depot:
+  remote: https://github.com/mroche14/actividom.git

@@ -1,0 +1,577 @@
+instance:
+  url: https://plane.systemx.tech
+  workspace: system-x
+  source: swe_app
+
+projet:
+  identifiant: SWEAP
+  nom: Actividom
+  description: >-
+    PWA + Android pour découvrir, organiser et rejoindre des séances de football
+    informelles en Guadeloupe, avec cartographie des terrains et de leurs
+    autorisations d'accès.
+  creer_si_absent: true
+  intake: false
+
+labels:
+- { nom: backend, couleur: "#3b82f6" }
+- { nom: frontend, couleur: "#8b5cf6" }
+- { nom: mobile, couleur: "#0d9488" }
+- { nom: infra, couleur: "#0891b2" }
+- { nom: design, couleur: "#c026d3" }
+- { nom: docs, couleur: "#65a30d" }
+- { nom: action-humaine, couleur: "#ea580c" }
+- { nom: bloquant, couleur: "#991b1b" }
+
+modules:
+- cle: backend
+  nom: Backend API
+  description: Hono sur Cloudflare Workers, D1/Drizzle, auth, push, alertes.
+- cle: frontend
+  nom: Frontend web (PWA)
+  description: React + Vite, carte, écrans, PWA installable.
+- cle: mobile
+  nom: Mobile Android
+  description: Enrobage Capacitor de la PWA.
+- cle: infra
+  nom: Infrastructure et déploiement
+  description: Provisionnement et déploiement Cloudflare (D1, R2, Workers, Pages).
+- cle: design
+  nom: Design "Lagon & Gazon"
+  description: Identité visuelle et polish des écrans.
+- cle: docs
+  nom: Documentation et produit
+  description: Roadmap, décisions d'archi, rebranding.
+
+cycles:
+- cle: scaffold-backend
+  nom: Scaffold et backend core
+  debut: 2026-06-27
+  fin: 2026-06-27
+  description: >-
+    Monorepo, tests, CI, Better Auth, API métier complète (terrains, séances,
+    notation/calibration, alertes, push) et service des tuiles pmtiles depuis R2.
+- cle: frontend-mobile-deploy
+  nom: Frontend, mobile et premier déploiement prod
+  debut: 2026-06-28
+  fin: 2026-06-28
+  description: >-
+    Carte et écrans front branchés à l'API, enrobage Android Capacitor, premier
+    déploiement Cloudflare (D1/Worker/Pages), envoi Web Push réel, design
+    "Lagon & Gazon" et son polish, responsive desktop/tablette.
+- cle: roadmap-rebrand
+  nom: Documentation stratégique et rebrand Actividom
+  debut: 2026-06-29
+  fin: 2026-06-29
+  description: >-
+    Correction du diagnostic Play Protect, rédaction de la ROADMAP (jalons M1-M4),
+    ajout du login email+mot de passe, et rebrand complet SWE -> Actividom.
+- cle: ouvert
+  nom: Backlog ouvert
+  debut: 2026-06-30
+  fin: 2026-12-31
+  description: >-
+    Ce qui reste bloqué en attente d'une action humaine (clés OAuth/Resend,
+    google-services.json) ou explicitement différé (Phase 2, Play Store, iOS natif).
+
+items:
+# --- Cycle scaffold-backend (2026-06-27) ---
+- cle: scaffold-monorepo
+  titre: Scaffold du monorepo (shared/api/web/mobile)
+  description: >-
+    Structure pnpm workspace posée d'un coup (tsconfig, domaine partagé
+    @actividom/shared avec axes/calibration/géo/schémas zod, modèle Drizzle à
+    12 tables). Base de tout le reste du projet.
+  etat: Done
+  module: [backend, frontend]
+  cycle: scaffold-backend
+  labels: [backend]
+
+- cle: infra-provisionnement-cf
+  titre: Provisionnement Cloudflare initial (D1 + R2)
+  description: >-
+    Base D1 "swe" et bucket R2 "swe-bucket" créés et consignés, préalable
+    nécessaire à toute migration/déploiement ultérieur.
+  etat: Done
+  module: [infra]
+  cycle: scaffold-backend
+  labels: [infra]
+
+- cle: outillage-tests-ci
+  titre: Outillage de tests et CI
+  description: >-
+    Vitest en place (runner racine + premiers tests du domaine partagé :
+    to99, noteGlobale, calibrationStatut, haversineKm, rayonKmFromMinutes)
+    et workflow GitHub Actions (typecheck + test sur push) — condition pour
+    livrer vite sans régresser en silence.
+  etat: Done
+  module: [backend, infra]
+  cycle: scaffold-backend
+  labels: [backend, infra]
+
+- cle: auth-better-auth-integration
+  titre: Intégration Better Auth (tables, middleware, profil joueur)
+  description: >-
+    Tables Better Auth générées et intégrées aux migrations D1 ; middleware
+    requireJoueur basé sur la session réelle (401 sans session) remplaçant
+    l'en-tête de dev x-joueur-id ; création/MAJ automatique du profil joueur
+    au premier login. Décision actée : Google OAuth choisi comme premier
+    fournisseur, mais bloqué faute de clés (Q1 ouverte dès ce cycle).
+  etat: Done
+  module: [backend]
+  cycle: scaffold-backend
+  labels: [backend, sécurité]
+
+- cle: api-terrains-seances
+  titre: API terrains et séances (CRUD, filtre distance, inscription)
+  description: >-
+    Routes terrains et séances rendues testables par injection de DB et
+    couvertes par tests (création + liste, filtre par distance) ; inscription
+    idempotente (pas de doublon, jauge indicative jamais bloquante) ; lecture
+    détaillée d'une séance (terrain, inscrits, jauge).
+  etat: Done
+  module: [backend]
+  cycle: scaffold-backend
+  labels: [backend]
+
+- cle: api-notation-calibration
+  titre: API notation et calibration des joueurs
+  description: >-
+    Route notes testable, couverte pour le cas "à noter" (exclut soi-même,
+    déjà calibrés, déjà notés) et POST /notes (auto-note interdite, upsert,
+    passage au statut calibré au seuil) ; demande de réévaluation ; lecture
+    de la carte joueur (calibrée ou provisoire, façon FIFA).
+  etat: Done
+  module: [backend]
+  cycle: scaffold-backend
+  labels: [backend]
+
+- cle: api-push-vapid
+  titre: Infrastructure Web Push (clés VAPID, abonnement)
+  description: >-
+    Clés VAPID câblées (publique exposée via /api/push/public-key, privée en
+    secret) et endpoint d'abonnement POST /api/push/subscribe avec schéma zod
+    partagé front/back — pose les fondations avant l'envoi réel de notifications.
+  etat: Done
+  module: [backend]
+  cycle: scaffold-backend
+  labels: [backend]
+
+- cle: api-alertes-matching
+  titre: API alertes géographiques et déclenchement au push
+  description: >-
+    Route alertes testable (conversion minutes -> km, alertes par commune) et
+    matching des alertes à la création d'une séance, avec déclenchement du
+    push Web (sender injectable pour rester testable).
+  etat: Done
+  module: [backend]
+  cycle: scaffold-backend
+  labels: [backend]
+
+- cle: api-tuiles-pmtiles
+  titre: Service des tuiles pmtiles depuis R2
+  description: >-
+    Route de service des tuiles pmtiles (avec support Range) depuis R2 pour
+    alimenter la carte MapLibre. L'upload réel du fichier reste bloqué faute
+    de token Cloudflare exporté dans l'environnement (résolu au cycle suivant).
+  etat: Done
+  module: [backend, infra]
+  cycle: scaffold-backend
+  labels: [backend, infra]
+
+# --- Cycle frontend-mobile-deploy (2026-06-28) ---
+- cle: tuiles-guadeloupe-upload
+  titre: Génération et upload des tuiles Guadeloupe sur R2
+  description: >-
+    Fichier pmtiles Guadeloupe généré et uploadé sur R2 une fois le token
+    Cloudflare disponible, débloquant la carte réelle côté front.
+  etat: Done
+  module: [infra]
+  cycle: frontend-mobile-deploy
+  labels: [infra]
+
+- cle: front-carte-maplibre
+  titre: Carte MapLibre sur tuiles Protomaps/R2
+  description: >-
+    MapView branché sur les tuiles Protomaps servies par R2 (remplace les
+    tuiles de démo), avec marqueurs de séances géolocalisés.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-routage-structure
+  titre: Routage et structure de pages front
+  description: >-
+    Routeur et structure de pages posés, avec harnais de test front — condition
+    pour brancher les écrans métier qui suivent.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-seances-liste-detail
+  titre: Liste et détail des séances depuis l'API
+  description: >-
+    Écrans liste/détail des séances alimentés par l'API (jauge, éclairage,
+    distance), polis dans un second temps (chips, inscrits, responsive).
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-formulaires-creation
+  titre: Formulaires de création séance/terrain
+  description: >-
+    Formulaires validés par les schémas zod partagés front/back, polis
+    ensuite (groupes, aide, validation visuelle, aperçu photo).
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-notation-fin-seance
+  titre: Écran de fin de séance et notation des présents
+  description: >-
+    Écran de notation des présents (5 axes + fair-play) affiché en fin de
+    séance ; polissage ultérieur des curseurs.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-profil-carte-fifa
+  titre: Profil joueur en carte façon FIFA
+  description: >-
+    Profil joueur affiché comme une carte FIFA alimentée par l'API, avec
+    bouton de demande de réévaluation ; polissage ultérieur en contexte.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-alertes-reglages
+  titre: Réglages d'alertes géographiques (UI)
+  description: >-
+    Écran de création/suppression d'alertes (rayon en minutes ou par commune,
+    carte de sélection), branché sur DELETE alerte ; polissage ultérieur.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-pwa-installation
+  titre: Icônes PWA et écran d'installation
+  description: >-
+    Jeu d'icônes PWA (192/512/maskable/apple) et écran d'installation dédié
+    pour transformer l'app web en app installable.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-push-activation
+  titre: Activation des notifications push côté front
+  description: >-
+    Parcours de demande de permission et d'abonnement push, avec traitement
+    spécifique du parcours iOS (Web Push disponible depuis iOS 16.4 en PWA
+    ajoutée à l'écran d'accueil).
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: front-cache-offline
+  titre: Cache offline des séances
+  description: >-
+    Dernière liste de séances connue affichée hors-ligne, pour que l'app
+    reste utile sans réseau.
+  etat: Done
+  module: [frontend]
+  cycle: frontend-mobile-deploy
+  labels: [frontend]
+
+- cle: mobile-android-scaffold
+  titre: Génération du projet Android (Capacitor)
+  description: >-
+    Projet Android généré (cap add android + cap sync). Choix initial :
+    android/ régénérable et non versionné (revenu sur cette décision plus
+    tard dans ce même cycle, cf. mobile-android-play-protect).
+  etat: Done
+  module: [mobile]
+  cycle: frontend-mobile-deploy
+  labels: [mobile]
+
+- cle: mobile-plugins-capacitor
+  titre: Plugins Capacitor Geolocation et Camera
+  description: >-
+    Intégration des plugins natifs Geolocation et Camera, appelés via l'API
+    Capacitor commune au web et au natif.
+  etat: Done
+  module: [mobile]
+  cycle: frontend-mobile-deploy
+  labels: [mobile]
+
+- cle: deploiement-prod-initial
+  titre: Premier déploiement Cloudflare en production
+  description: >-
+    Migrations appliquées sur D1 distant, Worker @swe/api déployé (/health
+    en prod), front déployé sur Cloudflare Pages, secrets VAPID/auth poussés
+    et CORS prod câblé (Pages <-> Worker). Login et push restent gated (Q1
+    OAuth manquant, envoi push pas encore implémenté à ce stade).
+  etat: Done
+  module: [infra]
+  cycle: frontend-mobile-deploy
+  labels: [infra]
+
+- cle: push-envoi-reel
+  titre: Envoi Web Push réel (RFC 8291)
+  description: >-
+    Implémentation de l'envoi de notifications Web Push (VAPID ES256,
+    chiffrement RFC 8291 aes128gcm), vérifiée par vecteurs de test —
+    débloque la livraison réelle des alertes côté serveur.
+  etat: Done
+  module: [backend]
+  cycle: frontend-mobile-deploy
+  labels: [backend]
+
+- cle: design-lagon-gazon-fondation
+  titre: "Fondation du design \"Lagon & Gazon\""
+  description: >-
+    Thème visuel, polices, navigation par onglets, carte FIFA et composants
+    de base posés — identité graphique du produit.
+  etat: Done
+  module: [design, frontend]
+  cycle: frontend-mobile-deploy
+  labels: [design, frontend]
+
+- cle: design-polish-ecrans
+  titre: "Polish des écrans (séances, formulaires, profil, alertes)"
+  description: >-
+    Passage de polish sur les écrans séances, formulaires de création,
+    profil/notation et alertes/installation pour aligner l'ensemble sur le
+    design "Lagon & Gazon" (états vides et offline inclus).
+  etat: Done
+  module: [design, frontend]
+  cycle: frontend-mobile-deploy
+  labels: [design, frontend]
+
+- cle: design-marqueurs-3d
+  titre: Marqueurs de séances soignés et ballon 3D
+  description: >-
+    Marqueurs de carte redessinés, avec un ballon 3D léger sur les séances
+    actives — effet "wow" ciblé sans plomber la WebView Android.
+  etat: Done
+  module: [design, frontend]
+  cycle: frontend-mobile-deploy
+  labels: [design, frontend]
+
+- cle: deploiement-redeploiement-polish
+  titre: Redéploiement prod avec le design poli et le push réel
+  description: >-
+    Redéploiement de la production pour publier le design "Lagon & Gazon"
+    et l'envoi Web Push réel une fois ces deux chantiers terminés.
+  etat: Done
+  module: [infra]
+  cycle: frontend-mobile-deploy
+  labels: [infra]
+
+- cle: api-cycle-reevaluation
+  titre: Calibration scopée au cycle de réévaluation
+  description: >-
+    La calibration est désormais scopée au cycle courant (purge du flag de
+    réévaluation) pour éviter qu'une redemande n'agrège des notes de cycles
+    différents.
+  etat: Done
+  module: [backend]
+  cycle: frontend-mobile-deploy
+  labels: [backend]
+
+- cle: front-responsive-assets-premium
+  titre: Responsive desktop/tablette et assets premium
+  description: >-
+    Mise en page responsive desktop/tablette (sidebar, héro illustré, grille)
+    et logo — l'app n'était jusque-là pensée que mobile-first.
+  etat: Done
+  module: [design, frontend]
+  cycle: frontend-mobile-deploy
+  labels: [design, frontend]
+
+- cle: mobile-android-play-protect
+  titre: Ciblage Android API 35 et versionnement du projet android/
+  description: >-
+    Bump targetSdk/compileSdk 34->35 et minSdk 22->23 pour satisfaire Google
+    Play Protect ; permission de géolocalisation ajoutée au manifeste ; le
+    dossier mobile/android/ est retiré du .gitignore et versionné pour que
+    ces personnalisations natives persistent (revient sur le choix initial
+    de mobile-android-scaffold).
+  etat: Done
+  module: [mobile]
+  cycle: frontend-mobile-deploy
+  labels: [mobile]
+
+# --- Cycle roadmap-rebrand (2026-06-29) ---
+- cle: docs-play-protect-diagnostic
+  titre: Diagnostic corrigé du warning Play Protect
+  description: >-
+    Le warning à l'installation vient du WebAPK minté par Samsung Internet
+    sur appareil Samsung (pas de Chrome comme supposé initialement) ;
+    décision actée : rester en PWA seule pour l'instant, TWA/Play Store
+    différés (ADR 0003).
+  etat: Done
+  module: [mobile, docs]
+  cycle: roadmap-rebrand
+  labels: [mobile, docs]
+
+- cle: auth-email-mot-de-passe
+  titre: Connexion email + mot de passe (Better Auth)
+  description: >-
+    Ajout d'une voie de connexion email+mot de passe par token Bearer, en
+    complément de Google OAuth toujours bloqué — donne un chemin de login
+    fonctionnel dès maintenant côté API, même si l'UI front dédiée à
+    Google/Apple (P1.4) reste elle bloquée.
+  etat: Done
+  module: [backend]
+  cycle: roadmap-rebrand
+  labels: [backend, sécurité]
+
+- cle: rebrand-actividom
+  titre: Rebrand SWE -> Actividom
+  description: >-
+    Renommage complet du produit de "SWE" à "Actividom" : code, UI, appId
+    Android, documentation et bannière README — le nom de code interne
+    devient le nom public.
+  etat: Done
+  module: [docs, frontend, mobile]
+  cycle: roadmap-rebrand
+  labels: [docs, frontend, mobile]
+
+# --- Cycle ouvert : backlog migré depuis ROADMAP.md et docs/loop/BACKLOG.md ---
+- cle: ouvert-login-google-oauth
+  titre: "P1.4 : UI de connexion Google OAuth"
+  description: >-
+    Écran de connexion (bouton Google, état authentifié) bloqué faute de
+    GOOGLE_CLIENT_ID/SECRET. Le câblage Better Auth existe déjà côté serveur ;
+    un chemin email+mot de passe est déjà livré en attendant (auth-email-mot-de-passe).
+    Débloqué dès réception des clés (créer un client OAuth Web dans Google
+    Cloud Console, gratuit). Jalon M1 de l'ancienne ROADMAP.md.
+  etat: Todo
+  priorite: high
+  module: [frontend, backend]
+  cycle: ouvert
+  labels: [backend, frontend, action-humaine, bloquant]
+
+- cle: ouvert-login-email-otp
+  titre: "M1 : login email OTP (Resend) + domaine perso"
+  description: >-
+    Deuxième voie de connexion prévue : email OTP à 6 chiffres via le plugin
+    Better Auth emailOTP, nécessitant un compte Resend (100 e-mails/jour
+    gratuits) et l'implémentation de sendVerificationOTP(). Prérequis
+    deliverability : un domaine perso (~10€/an) pour SPF/DKIM, impossible sur
+    les sous-domaines *.pages.dev/*.workers.dev. Jalons M1/M1-bis de l'ancienne
+    ROADMAP.md.
+  etat: Todo
+  priorite: high
+  module: [backend, infra]
+  cycle: ouvert
+  labels: [backend, infra, action-humaine, bloquant]
+
+- cle: ouvert-push-fcm-android
+  titre: "P8.3 : notifications push natives Android (FCM)"
+  description: >-
+    Push natif Android en complément du Web Push, bloqué faute du fichier
+    google-services.json d'un projet Firebase. Le Web Push (PWA) reste le
+    canal principal cross-plateforme et fonctionne déjà indépendamment de FCM.
+  etat: Todo
+  priorite: medium
+  module: [mobile]
+  cycle: ouvert
+  labels: [mobile, action-humaine]
+
+- cle: ouvert-secrets-login-push-prod
+  titre: "P9.4 : login et push complets en production"
+  description: >-
+    Les secrets techniques (BETTER_AUTH_SECRET, clés VAPID) et le CORS prod
+    sont déjà en place et vérifiés (carte + lectures publiques fonctionnent
+    en prod) ; l'envoi Web Push réel est également livré. Ce qui reste :
+    pousser GOOGLE_CLIENT_ID/SECRET en secret Worker une fois obtenus, pour
+    que le login fonctionne réellement en production.
+  etat: Todo
+  priorite: high
+  module: [backend, infra]
+  cycle: ouvert
+  labels: [backend, infra, action-humaine, bloquant]
+
+- cle: ouvert-validation-flux-authentifies
+  titre: "P6.7 : valider au navigateur les flux authentifiés end-to-end"
+  description: >-
+    Créer séance/terrain, noter, gérer ses alertes — à valider en conditions
+    réelles au navigateur une fois le login opérationnel. Aucune session
+    valide n'existe encore sans OAuth ou email OTP fonctionnels.
+  etat: Todo
+  priorite: medium
+  module: [frontend, backend]
+  cycle: ouvert
+  labels: [frontend, backend]
+
+- cle: ouvert-repertoire-institutions
+  titre: "P10.1 : répertoire Institutions/Contacts (Phase 2)"
+  description: >-
+    Répertoire complet des institutions et contacts avec rôles opérationnels
+    (qui détient la clé de l'éclairage, qui autorise l'accès). Différé,
+    ne pas commencer sans feu vert explicite — Phase 2 de l'ancienne ROADMAP.md.
+  etat: Todo
+  priorite: low
+  module: [backend, frontend]
+  cycle: ouvert
+  labels: [backend, frontend]
+
+- cle: ouvert-upload-documents
+  titre: "P10.2 : upload de documents d'autorisation (Phase 2)"
+  description: >-
+    Upload de documents (PDF/photo) sur R2 pour les autorisations de terrain,
+    avec statuts de validité. Différé, Phase 2.
+  etat: Todo
+  priorite: low
+  module: [backend, infra]
+  cycle: ouvert
+  labels: [backend, infra]
+
+- cle: ouvert-isochrones-reelles
+  titre: "P10.3 : isochrones routières réelles (Phase 2)"
+  description: >-
+    Remplacer le proxy distance à vol d'oiseau (rayon-minutes haversine) par
+    de vraies isochrones routières, si une dépendance externe payante est
+    acceptée. Différé, dépend d'un arbitrage business.
+  etat: Todo
+  priorite: low
+  module: [backend]
+  cycle: ouvert
+  labels: [backend]
+
+- cle: ouvert-app-ios-native
+  titre: "P10.4 : app iOS native (Phase 2, différé)"
+  description: >-
+    App iOS native via Capacitor, exclue tant que les 99$/an de l'Apple
+    Developer Program ne sont pas acceptés (ADR 0002). iOS reste servi par
+    la PWA (Web Push disponible depuis iOS 16.4).
+  etat: Todo
+  priorite: low
+  module: [mobile]
+  cycle: ouvert
+  labels: [mobile, action-humaine]
+
+- cle: ouvert-distribution-play-store
+  titre: "M3 : distribution Play Store via TWA (différé)"
+  description: >-
+    Publication au Play Store en TWA (Bubblewrap, AAB signé targetSdk 35)
+    pour supprimer le warning Play Protect actuel (lié au WebAPK Samsung
+    Internet, impact jugé quasi nul aujourd'hui). Décision actuelle :
+    différé — PWA seule suffit. Prérequis le jour J : keystore de signature,
+    assetlinks.json réel servi par Pages, workflow CI de build+signature.
+    Coût : 25$ une fois (compte développeur Play Console).
+  etat: Todo
+  priorite: low
+  module: [mobile, infra]
+  cycle: ouvert
+  labels: [mobile, infra]
