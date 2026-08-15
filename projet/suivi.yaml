@@ -18,6 +18,7 @@ labels:
 - { nom: frontend, couleur: "#8b5cf6" }
 - { nom: mobile, couleur: "#0d9488" }
 - { nom: infra, couleur: "#0891b2" }
+- { nom: sécurité, couleur: "#dc2626" }
 - { nom: design, couleur: "#c026d3" }
 - { nom: docs, couleur: "#65a30d" }
 - { nom: action-humaine, couleur: "#ea580c" }
