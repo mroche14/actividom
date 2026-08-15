@@ -45,6 +45,13 @@ suivi:
   espace: system-x
   projet: SWEAP
 secrets:
-  outil: aucun
+  outil: infisical
+  instance: https://infisical.systemx.tech
+  projet: swe_app
+  note: >-
+    Structure posée le 2026-08-14 : projet, environnements dev/staging/prod, et
+    une clé par nom déclaré dans projet/secrets.yaml, créée avec une VALEUR
+    VIDE et le champ `usage` en commentaire. Aucune valeur n'a été déposée —
+    la migration depuis les .env reste entièrement à faire.
 depot:
   remote: https://github.com/mroche14/actividom.git
